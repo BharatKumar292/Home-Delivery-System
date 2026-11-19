@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Home Delivery System
 
 Data Structures and Algorithms semester project (Java, Swing, MySQL/JDBC).
@@ -85,4 +84,3 @@ aging and cart undo. No database needed. After compiling:
 =======
 # Home-Delivery-System
 Java Swing based Home Delivery System using DSA, JDBC and MySQL
->>>>>>> c6a6651eb08c2220e29423cfdcacc156490c8a01
