@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Home Delivery System
 
 Data Structures and Algorithms semester project (Java, Swing, MySQL/JDBC).
@@ -81,3 +82,7 @@ aging and cart undo. No database needed. After compiling:
 * Queues are kept in memory and rebuilt from the database when the program starts.
 * If one waiting order has no open road to its area, dispatch reports it; unblock the road first.
 * No payments or live rider tracking. Database calls run on the Swing thread (fine for a small demo).
+=======
+# Home-Delivery-System
+Java Swing based Home Delivery System using DSA, JDBC and MySQL
+>>>>>>> c6a6651eb08c2220e29423cfdcacc156490c8a01
