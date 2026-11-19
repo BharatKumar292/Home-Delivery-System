@@ -1,0 +1,15 @@
+# compiled files
+*.class
+bin/
+out/
+
+# local settings (contains the database password)
+src/config.properties
+
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
