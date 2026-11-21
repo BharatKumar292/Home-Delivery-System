@@ -35,10 +35,14 @@ public class AdminDashboard extends JPanel {
     }
 
     // ---- dispatch tab
+<<<<<<< HEAD
     private final JLabel priorityCount = new JLabel("0");
     private final JLabel normalCount = new JLabel("0");
     private final JLabel freeRiderCount = new JLabel("0");
     private final JLabel liveCount = new JLabel("0");
+=======
+    private final JLabel statsLabel = new JLabel(" ");
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
     private final DefaultTableModel priorityModel =
             UI.model("Order", "Priority", "Area", "Waiting (min)", "Score");
     private final DefaultTableModel normalModel =
@@ -87,7 +91,11 @@ public class AdminDashboard extends JPanel {
         "Rider performance (quick sort)" });
     private final DefaultTableModel reportModel = UI.model(" ");
     private final JTable reportTable = UI.table(reportModel);
+<<<<<<< HEAD
     private final JLabel reportInfo = new JLabel("0.00");
+=======
+    private final JLabel reportInfo = new JLabel(" ");
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
 
     // ---- history tab
     private final JTextField historyOrderId = new JTextField(8);
@@ -135,6 +143,7 @@ public class AdminDashboard extends JPanel {
     private JComponent buildDispatchTab() {
         JPanel buttons = UI.flow(
                 UI.primary("Dispatch next order", this::dispatchNext),
+<<<<<<< HEAD
                 UI.danger("Reject selected order", this::rejectSelected),
                 UI.button("Refresh", this::refreshDispatch));
 
@@ -148,6 +157,10 @@ public class AdminDashboard extends JPanel {
         JPanel head = new JPanel(new BorderLayout());
         head.add(cards, BorderLayout.NORTH);
         head.add(buttons, BorderLayout.SOUTH);
+=======
+                UI.button("Reject selected order", this::rejectSelected),
+                UI.button("Refresh", this::refreshDispatch), statsLabel);
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
 
         UI.center(priorityTable, 0, 1, 3, 4);
         UI.center(normalTable, 0, 1, 3, 4);
@@ -164,7 +177,11 @@ public class AdminDashboard extends JPanel {
         split.setResizeWeight(0.45);
 
         JPanel panel = new JPanel(new BorderLayout());
+<<<<<<< HEAD
         panel.add(head, BorderLayout.NORTH);
+=======
+        panel.add(buttons, BorderLayout.NORTH);
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
         panel.add(split, BorderLayout.CENTER);
         return panel;
     }
@@ -173,10 +190,15 @@ public class AdminDashboard extends JPanel {
         UI.run(this, () -> {
             LocalDateTime now = LocalDateTime.now();
 
+<<<<<<< HEAD
             List<Order> heapView = AppContext.delivery.getPriorityQueueView();
             List<Order> fifoView = AppContext.delivery.getNormalQueueView();
             fillQueue(priorityModel, heapView, now);
             fillQueue(normalModel, fifoView, now);
+=======
+            fillQueue(priorityModel, AppContext.delivery.getPriorityQueueView(), now);
+            fillQueue(normalModel, AppContext.delivery.getNormalQueueView(), now);
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
 
             liveOrders = AppContext.delivery.getLiveOrders();
             liveModel.setRowCount(0);
@@ -187,10 +209,15 @@ public class AdminDashboard extends JPanel {
                         UI.money(o.getTotalAmount()) });
             }
 
+<<<<<<< HEAD
             priorityCount.setText(String.valueOf(heapView.size()));
             normalCount.setText(String.valueOf(fifoView.size()));
             freeRiderCount.setText(String.valueOf(AppContext.riders.freeRiderCount()));
             liveCount.setText(String.valueOf(liveOrders.size()));
+=======
+            statsLabel.setText("  Waiting: " + AppContext.delivery.getWaitingCount()
+                    + "   |   Free riders: " + AppContext.riders.freeRiderCount());
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
             refreshRing();
         });
     }
@@ -488,10 +515,14 @@ public class AdminDashboard extends JPanel {
 
     private JComponent buildReportsTab() {
         JPanel top = UI.flow(new JLabel("Report:"), reportBox,
+<<<<<<< HEAD
                 UI.primary("Show", this::showReport));
         JPanel revenue = UI.statCard("Total revenue (delivered orders)", reportInfo, UI.GOOD);
         revenue.setPreferredSize(new Dimension(320, 80));
         top.add(revenue);
+=======
+                UI.primary("Show", this::showReport), reportInfo);
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(top, BorderLayout.NORTH);
@@ -503,7 +534,11 @@ public class AdminDashboard extends JPanel {
         UI.run(this, () -> {
             ReportService reports = AppContext.reports;
             int choice = reportBox.getSelectedIndex();
+<<<<<<< HEAD
             reportInfo.setText(UI.money(reports.totalRevenue()));
+=======
+            reportInfo.setText("   Total revenue (delivered): " + UI.money(reports.totalRevenue()));
+>>>>>>> 7c386f9bf29341d4dd84e4fccddb392310356fb6
 
             if (choice == 0 || choice == 1) {
                 List<Order> list = choice == 0 ? reports.salesByAmount() : reports.ordersByDate();
