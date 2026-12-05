@@ -13,10 +13,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reports. Counting is done with our own hash table and the results are
- * sorted with our own merge sort / quick sort (see dsa.Sorter).
- */
 public class ReportService {
 
     public static class ItemStat {
@@ -47,7 +43,7 @@ public class ReportService {
     private final OrderDAO orderDAO = new OrderDAO();
     private final RiderDAO riderDAO = new RiderDAO();
 
-    /** Delivered orders, biggest total first (merge sort). */
+    // Delivered orders, biggest total first (merge sort). 
     public List<Order> salesByAmount() throws SQLException {
         List<Order> delivered = new ArrayList<>();
         for (Order o : orderDAO.getAllOrders()) {
@@ -57,7 +53,6 @@ public class ReportService {
             (a, b) -> b.getTotalAmount().compareTo(a.getTotalAmount()));
     }
 
-    /** Every order, oldest first (merge sort is stable, so equal dates keep their order). */
     public List<Order> ordersByDate() throws SQLException {
         return Sorter.mergeSorted(orderDAO.getAllOrders(), (a, b) -> {
             if (a.getOrderDate() == null || b.getOrderDate() == null) {
@@ -68,7 +63,6 @@ public class ReportService {
         });
     }
 
-    /** Food items by quantity sold (delivered orders), most popular first (quick sort). */
     public List<ItemStat> popularItems() throws SQLException {
         HashTable<Integer, ItemStat> stats = new HashTable<>();
 
@@ -95,7 +89,7 @@ public class ReportService {
         });
     }
 
-    /** Riders by number of delivered orders, best first (quick sort). */
+    // Riders by number of delivered orders, best first (quick sort). 
     public List<RiderStat> riderPerformance() throws SQLException {
         HashTable<Integer, RiderStat> stats = new HashTable<>();
         for (Rider r : riderDAO.getAllRiders()) {
@@ -103,9 +97,11 @@ public class ReportService {
         }
 
         for (Order o : orderDAO.getAllOrders()) {
-            if (o.getRiderId() == null) continue;
+            if (o.getRiderId() == null) 
+                continue;
             RiderStat stat = stats.get(o.getRiderId());
-            if (stat == null) continue;
+            if (stat == null) 
+                continue;
 
             if (o.getOrderStatus().equals("DELIVERED")) {
                 stat.delivered++;
@@ -127,7 +123,8 @@ public class ReportService {
     public BigDecimal totalRevenue() throws SQLException {
         BigDecimal total = BigDecimal.ZERO;
         for (Order o : orderDAO.getAllOrders()) {
-            if (o.getOrderStatus().equals("DELIVERED")) total = total.add(o.getTotalAmount());
+            if (o.getOrderStatus().equals("DELIVERED")) 
+                total = total.add(o.getTotalAmount());
         }
         return total;
     }

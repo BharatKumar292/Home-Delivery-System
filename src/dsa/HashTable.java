@@ -3,14 +3,6 @@ package dsa;
 import java.util.Arrays;
 import java.util.function.Consumer;
 
-/**
- * Hash table with separate chaining (every bucket is a linked chain).
- * When the load factor passes 0.75 the table doubles and every entry is re-hashed.
- * Used for: finding an order by its ID instantly (tracking, cancel, status update)
- * and for counting items in reports.
- *
- * put / get / remove: average O(1), worst case O(n)
- */
 public class HashTable<K, V> {
 
     public static class Entry<K, V> {
@@ -24,8 +16,12 @@ public class HashTable<K, V> {
             this.next = next;
         }
 
-        public K getKey() { return key; }
-        public V getValue() { return value; }
+        public K getKey() { 
+            return key; 
+        }
+        public V getValue() { 
+            return value; 
+        }
     }
 
     private static final double MAX_LOAD = 0.75;
@@ -55,19 +51,22 @@ public class HashTable<K, V> {
         buckets[index] = new Entry<>(key, value, buckets[index]);
         size++;
 
-        if ((double) size / buckets.length > MAX_LOAD) resize();
+        if ((double) size / buckets.length > MAX_LOAD) 
+            resize();
     }
 
     public V get(K key) {
         for (Entry<K, V> e = buckets[indexFor(key, buckets.length)]; e != null; e = e.next) {
-            if (e.key.equals(key)) return e.value;
+            if (e.key.equals(key)) 
+                return e.value;
         }
         return null;
     }
 
     public boolean containsKey(K key) {
         for (Entry<K, V> e = buckets[indexFor(key, buckets.length)]; e != null; e = e.next) {
-            if (e.key.equals(key)) return true;
+            if (e.key.equals(key)) 
+                return true;
         }
         return false;
     }
@@ -77,8 +76,10 @@ public class HashTable<K, V> {
         Entry<K, V> prev = null;
         for (Entry<K, V> e = buckets[index]; e != null; prev = e, e = e.next) {
             if (e.key.equals(key)) {
-                if (prev == null) buckets[index] = e.next;
-                else prev.next = e.next;
+                if (prev == null) 
+                    buckets[index] = e.next;
+                else 
+                    prev.next = e.next;
                 size--;
                 return e.value;
             }
@@ -88,22 +89,29 @@ public class HashTable<K, V> {
 
     public void forEach(Consumer<Entry<K, V>> action) {
         for (Entry<K, V> head : buckets) {
-            for (Entry<K, V> e = head; e != null; e = e.next) action.accept(e);
+            for (Entry<K, V> e = head; e != null; e = e.next) 
+                action.accept(e);
         }
     }
 
-    public int size() { return size; }
+    public int size() { 
+        return size; 
+    }
 
-    public boolean isEmpty() { return size == 0; }
+    public boolean isEmpty() { 
+        return size == 0; 
+    }
 
-    public int capacity() { return buckets.length; }
+    public int capacity() { 
+        return buckets.length; 
+    }
 
     public void clear() {
         Arrays.fill(buckets, null);
         size = 0;
     }
 
-    // ---------- internals ----------
+    //  internals 
 
     private int indexFor(K key, int length) {
         int h = key.hashCode();

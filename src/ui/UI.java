@@ -18,7 +18,7 @@ import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/** Small helpers shared by the Customer, Admin and Rider windows. */
+// Small helpers shared by the Customer, Admin and Rider windows. 
 public final class UI {
 
     // Theme colours. They can be changed with setTheme() before a window is opened.
@@ -30,7 +30,7 @@ public final class UI {
     public static final Color BAD = new Color(0xC6, 0x28, 0x28);
     public static final Color INFO = new Color(0x1A, 0x6F, 0xC9);
 
-    /** Theme name -> {brand colour, dark colour}. */
+    // Theme name -> {brand colour, dark colour}. 
     private static final String[] THEME_NAMES =
             { "Sunset Orange", "Ocean Blue", "Forest Green", "Royal Purple", "Ruby Red" };
     private static final int[][] THEME_COLOURS = {
@@ -60,7 +60,7 @@ public final class UI {
         }
     }
 
-    /** Look and feel + fonts. Call once at start-up, before any window is created. */
+    // Look and feel + fonts. Call once at start-up, before any window is created. 
     public static void install() {
         try {
             for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
@@ -109,7 +109,6 @@ public final class UI {
         sb.append("Placed:    ").append(time(o.getOrderDate())).append("\n");
         sb.append("Priority:  ").append(priorityName(o.getPriority()))
           .append(" (").append(o.getPriority()).append(")\n");
-        sb.append("Area:      ").append(o.getDeliveryArea()).append("\n");
         sb.append("Address:   ").append(o.getDeliveryAddress()).append("\n");
         sb.append("Rider:     ").append(o.getRiderId() == null ? "not assigned yet"
                 : "#" + o.getRiderId()).append("\n\nItems:\n");
@@ -221,7 +220,7 @@ public final class UI {
         return coloured(text, action, BRAND);
     }
 
-    /** Red button for risky actions (reject, cancel). */
+    // Red button for risky actions (reject, cancel). 
     public static JButton danger(String text, Runnable action) {
         return coloured(text, action, BAD);
     }
@@ -236,7 +235,7 @@ public final class UI {
         return b;
     }
 
-    /** A small card with a coloured edge, a title and a big number. */
+    // A small card with a coloured edge, a title and a big number. 
     public static JPanel statCard(String title, JLabel value, Color colour) {
         JPanel card = new JPanel(new BorderLayout());
         card.setBackground(Color.WHITE);
@@ -275,12 +274,12 @@ public final class UI {
         return p;
     }
 
-    /** Dark header with a soft colour gradient. */
+    // Dark header with a soft colour gradient. 
     public static JPanel banner(String text, String subtitle) {
         return banner(text, subtitle, null);
     }
 
-    /** Same banner with a component (for example a button) at the right side. */
+    // Same banner with a component (for example a button) at the right side. 
     public static JPanel banner(String text, String subtitle, JComponent east) {
         JPanel p = new JPanel(new BorderLayout()) {
             @Override
@@ -322,7 +321,7 @@ public final class UI {
         return frame;
     }
 
-    /** Changes the title of the window that contains the component. */
+    // Changes the title of the window that contains the component. 
     public static void setWindowTitle(Component inside, String title) {
         Window w = SwingUtilities.getWindowAncestor(inside);
         if (w instanceof Frame) ((Frame) w).setTitle(title);
@@ -354,7 +353,7 @@ public final class UI {
                 JOptionPane.WARNING_MESSAGE);
     }
 
-    /** Runs an action that may throw and shows any problem in a dialog. */
+    // Runs an action that may throw and shows any problem in a dialog. 
     public static void run(Component parent, ThrowingRunnable action) {
         try {
             action.run();

@@ -1,9 +1,7 @@
-
 package dao;
 
 import database.DBConnection;
 import model.OrderStatusHistory;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +26,6 @@ public class OrderStatusHistoryDAO {
             ps.setString(4, history.getChangedByRole());
 
             ps.executeUpdate();
-
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
                     return rs.getInt(1);
@@ -52,7 +49,6 @@ public class OrderStatusHistoryDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, orderId);
-
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     historyList.add(mapHistory(rs));
@@ -68,7 +64,6 @@ public class OrderStatusHistoryDAO {
             throws SQLException {
 
         List<OrderStatusHistory> historyList = new ArrayList<>();
-
         String sql = "SELECT * FROM order_status_history "
                 + "ORDER BY changed_at DESC";
 
@@ -89,7 +84,6 @@ public class OrderStatusHistoryDAO {
             throws SQLException {
 
         Timestamp timestamp = rs.getTimestamp("changed_at");
-
         return new OrderStatusHistory(
             rs.getInt("history_id"),
             rs.getInt("order_id"),

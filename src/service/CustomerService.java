@@ -1,9 +1,7 @@
-
 package service;
 
 import dao.CustomerDAO;
 import model.Customer;
-
 import java.sql.SQLException;
 import java.util.List;
 
@@ -16,22 +14,17 @@ public class CustomerService {
     }
 
     // Register a new customer
-    public int registerCustomer(Customer customer)
-            throws SQLException {
+    public int registerCustomer(Customer customer) throws SQLException {
 
         validateCustomer(customer);
         normalise(customer);
 
         // Check whether phone number already exists
-        Customer existing =
-                customerDAO.getCustomerByPhone(customer.getPhone());
-
+        Customer existing = customerDAO.getCustomerByPhone(customer.getPhone());
+                
         if (existing != null) {
-            throw new IllegalArgumentException(
-                "This phone number is already registered."
-            );
+            throw new IllegalArgumentException("This phone number is already registered.");
         }
-
         return customerDAO.addCustomer(customer);
     }
 
@@ -40,50 +33,37 @@ public class CustomerService {
             throws SQLException {
 
         if (phone == null || phone.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                "Phone number cannot be empty."
-            );
+            throw new IllegalArgumentException("Phone number cannot be empty.");
         }
 
         return customerDAO.getCustomerByPhone(phone.trim());
     }
 
     // Get customer using ID
-    public Customer getCustomerById(int customerId)
-            throws SQLException {
-
+    public Customer getCustomerById(int customerId) throws SQLException {
         if (customerId <= 0) {
-            throw new IllegalArgumentException(
-                "Invalid customer ID."
-            );
+            throw new IllegalArgumentException("Invalid customer ID.");
         }
 
         return customerDAO.getCustomerById(customerId);
     }
 
     // Get all customers
-    public List<Customer> getAllCustomers()
-            throws SQLException {
-
+    public List<Customer> getAllCustomers() throws SQLException {
         return customerDAO.getAllCustomers();
     }
 
     // Update customer details
-    public boolean updateCustomer(Customer customer)
-            throws SQLException {
-
+    public boolean updateCustomer(Customer customer) throws SQLException {
         validateCustomer(customer);
         normalise(customer);
 
         if (customer.getCustomerId() <= 0) {
-            throw new IllegalArgumentException(
-                "Invalid customer ID."
-            );
+            throw new IllegalArgumentException("Invalid customer ID.");
         }
 
-        Customer existing =
-                customerDAO.getCustomerByPhone(customer.getPhone());
-
+        Customer existing = customerDAO.getCustomerByPhone(customer.getPhone());
+        
         if (existing != null &&
             existing.getCustomerId() != customer.getCustomerId()) {
 
@@ -109,22 +89,17 @@ public class CustomerService {
     private void validateCustomer(Customer customer) {
 
         if (customer == null) {
-            throw new IllegalArgumentException(
-                "Customer cannot be null."
-            );
+            throw new IllegalArgumentException("Customer cannot be null.");
         }
 
         if (customer.getName() == null ||
             customer.getName().trim().isEmpty()) {
-
             throw new IllegalArgumentException(
                 "Customer name is required."
             );
         }
 
-        if (customer.getPhone() == null ||
-            customer.getPhone().trim().isEmpty()) {
-
+        if (customer.getPhone() == null || customer.getPhone().trim().isEmpty()) {
             throw new IllegalArgumentException(
                 "Phone number is required."
             );
@@ -143,9 +118,7 @@ public class CustomerService {
             );
         }
 
-        if (customer.getAddress() == null ||
-            customer.getAddress().trim().isEmpty()) {
-
+        if (customer.getAddress() == null || customer.getAddress().trim().isEmpty()) {            
             throw new IllegalArgumentException(
                 "Delivery address is required."
             );

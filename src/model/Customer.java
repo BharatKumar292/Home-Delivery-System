@@ -11,10 +11,7 @@ public class Customer {
     private String address;
     private LocalDateTime createdAt;
 
-    public Customer(int customerId, String name, String phone,
-                    String email, String address,
-                    LocalDateTime createdAt) {
-
+    public Customer(int customerId, String name, String phone, String email, String address, LocalDateTime createdAt) {
         this.customerId = customerId;
         this.name = name;
         this.phone = phone;

@@ -4,18 +4,14 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 
-/**
- * Our own singly linked list (with a tail pointer).
- * Used for: the customer's cart and for the delivery route.
- *
- * addLast: O(1)   addFirst: O(1)   get(i): O(n)   removeFirstMatch: O(n)
- */
 public class SinglyLinkedList<T> implements Iterable<T> {
 
     private static class Node<T> {
         T data;
         Node<T> next;
-        Node(T data) { this.data = data; }
+        Node(T data) { 
+            this.data = data; 
+        }
     }
 
     private Node<T> head;
@@ -37,7 +33,8 @@ public class SinglyLinkedList<T> implements Iterable<T> {
         Node<T> node = new Node<>(value);
         node.next = head;
         head = node;
-        if (tail == null) tail = node;
+        if (tail == null) 
+            tail = node;
         size++;
     }
 
@@ -46,27 +43,32 @@ public class SinglyLinkedList<T> implements Iterable<T> {
             throw new IndexOutOfBoundsException("Index " + index + ", size " + size);
         }
         Node<T> cur = head;
-        for (int i = 0; i < index; i++) cur = cur.next;
+        for (int i = 0; i < index; i++) 
+            cur = cur.next;
         return cur.data;
     }
 
-    /** Returns the first element that matches, or null. */
+    // Returns the first element that matches, or null. 
     public T find(Predicate<T> test) {
         for (Node<T> cur = head; cur != null; cur = cur.next) {
-            if (test.test(cur.data)) return cur.data;
+            if (test.test(cur.data)) 
+                return cur.data;
         }
         return null;
     }
 
-    /** Removes the first element that matches. Returns true if one was removed. */
+    // Removes the first element that matches. Returns true if one was removed. 
     public boolean removeFirstMatch(Predicate<T> test) {
         Node<T> prev = null;
         Node<T> cur = head;
         while (cur != null) {
             if (test.test(cur.data)) {
-                if (prev == null) head = cur.next;
-                else prev.next = cur.next;
-                if (cur == tail) tail = prev;
+                if (prev == null) 
+                    head = cur.next;
+                else 
+                    prev.next = cur.next;
+                if (cur == tail) 
+                    tail = prev;
                 size--;
                 return true;
             }
@@ -81,19 +83,26 @@ public class SinglyLinkedList<T> implements Iterable<T> {
         size = 0;
     }
 
-    public int size() { return size; }
+    public int size() { 
+        return size; 
+    }
 
-    public boolean isEmpty() { return size == 0; }
+    public boolean isEmpty() { 
+        return size == 0; 
+    }
 
     @Override
     public Iterator<T> iterator() {
         return new Iterator<T>() {
             private Node<T> cur = head;
 
-            @Override public boolean hasNext() { return cur != null; }
+            @Override public boolean hasNext() { 
+                return cur != null; 
+            }
 
             @Override public T next() {
-                if (cur == null) throw new NoSuchElementException();
+                if (cur == null) 
+                    throw new NoSuchElementException();
                 T value = cur.data;
                 cur = cur.next;
                 return value;

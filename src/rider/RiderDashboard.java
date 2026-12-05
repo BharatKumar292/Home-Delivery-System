@@ -1,11 +1,9 @@
 package rider;
 
-import dsa.DeliveryGraph;
 import model.Customer;
 import model.Order;
 import model.Rider;
 import service.AppContext;
-import service.DeliveryService;
 import ui.UI;
 
 import javax.swing.*;
@@ -14,11 +12,6 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Rider window: choose who you are, see your assigned deliveries, the shortest
- * route (Dijkstra), and mark an order as picked up / delivered / failed.
- * A rider who finishes goes to the back of the circular queue.
- */
 public class RiderDashboard extends JPanel {
 
     private static class RiderChoice {
@@ -30,7 +23,7 @@ public class RiderDashboard extends JPanel {
     private final JComboBox<RiderChoice> riderBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel(" ");
     private final DefaultTableModel model =
-            UI.model("Order", "Status", "Area", "Customer address", "Total");
+            UI.model("Order", "Status", "Customer address", "Total");
     private final JTable table = UI.table(model);
     private final JTextArea detail = new JTextArea(10, 40);
     private List<Order> orders = new ArrayList<>();
@@ -70,7 +63,7 @@ public class RiderDashboard extends JPanel {
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                 UI.titled("My deliveries", new JScrollPane(table)),
-                UI.titled("Details and route", lower));
+                UI.titled("Order details", lower));
         split.setResizeWeight(0.45);
 
         JPanel centre = new JPanel(new BorderLayout());
@@ -108,7 +101,7 @@ public class RiderDashboard extends JPanel {
             orders = AppContext.delivery.getRiderOrders(rider.getRiderId());
             for (Order o : orders) {
                 model.addRow(new Object[] { o.getOrderId(), UI.status(o.getOrderStatus()),
-                        o.getDeliveryArea(), o.getDeliveryAddress(), UI.money(o.getTotalAmount()) });
+                        o.getDeliveryAddress(), UI.money(o.getTotalAmount()) });
             }
             if (!orders.isEmpty()) table.setRowSelectionInterval(0, 0);
         });
@@ -133,17 +126,6 @@ public class RiderDashboard extends JPanel {
             StringBuilder sb = new StringBuilder(UI.orderDetails(o));
             if (c != null) {
                 sb.append("\nCustomer: ").append(c.getName()).append("  ").append(c.getPhone()).append("\n");
-            }
-            DeliveryGraph.Route route = AppContext.map.hasLocation(o.getDeliveryArea())
-                    ? AppContext.delivery.routeTo(o.getDeliveryArea()) : null;
-            if (route == null) {
-                sb.append("\nThis order has no delivery area, so there is no route.\n");
-            } else if (route.isReachable()) {
-                sb.append("\nShortest route:\n  ").append(route).append("\n");
-                sb.append(String.format("  %.1f km, about %d minutes%n", route.getDistanceKm(),
-                        DeliveryService.estimateMinutes(route.getDistanceKm())));
-            } else {
-                sb.append("\nNo open road to this area right now. Ask the admin.\n");
             }
             detail.setText(sb.toString());
             detail.setCaretPosition(0);

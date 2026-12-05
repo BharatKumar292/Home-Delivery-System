@@ -1,7 +1,6 @@
 package service;
 
 import dao.OrderDAO;
-import dsa.DeliveryGraph;
 import dsa.HashTable;
 import model.Order;
 import model.Rider;
@@ -11,59 +10,44 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The heart of the system. It connects the data structures to the rules:
- *
- *   HashTable   (OrderHashTable)  order id  -> order, for instant tracking
- *   OrderDispatcher               heap + FIFO queue with aging
- *   RiderService                  circular queue of free riders
- *   DeliveryGraph                 Dijkstra route from the hub to the customer
- *
- * The database is always updated first; the in-memory structures follow.
- */
+
 public class DeliveryService {
 
-    /** What happened when the admin pressed "Dispatch next order". */
+    // What happened when the admin pressed "Dispatch next order". 
     public static class DispatchResult {
         private final Order order;
         private final Rider rider;
-        private final DeliveryGraph.Route route;
 
-        DispatchResult(Order order, Rider rider, DeliveryGraph.Route route) {
+        DispatchResult(Order order, Rider rider) {
             this.order = order;
             this.rider = rider;
-            this.route = route;
         }
 
-        public Order getOrder() { return order; }
-        public Rider getRider() { return rider; }
-        public DeliveryGraph.Route getRoute() { return route; }
+        public Order getOrder() { 
+            return order; 
+        }
+        public Rider getRider() { 
+            return rider; 
+        }
     }
-
-    private static final double AVERAGE_SPEED_KMH = 25.0;
 
     private final OrderService orderService;
     private final RiderService riderService;
     private final MenuService menuService;
     private final OrderDAO orderDAO = new OrderDAO();
-    private final DeliveryGraph graph;
 
     private final HashTable<Integer, Order> orderTable = new HashTable<>(64);
     private final OrderDispatcher dispatcher = new OrderDispatcher();
 
     public DeliveryService(OrderService orderService, RiderService riderService,
-                           MenuService menuService, DeliveryGraph graph) {
+                           MenuService menuService) {
         this.orderService = orderService;
         this.riderService = riderService;
         this.menuService = menuService;
-        this.graph = graph;
     }
 
-    // =====================================================================
     //  START-UP
-    // =====================================================================
-
-    /** Rebuilds the in-memory structures from the database. */
+    // Rebuilds the in-memory structures from the database. 
     public synchronized void loadFromDatabase() throws SQLException {
         orderTable.clear();
         dispatcher.clear();
@@ -75,19 +59,13 @@ public class DeliveryService {
         }
     }
 
-    // =====================================================================
     //  CUSTOMER
-    // =====================================================================
 
-    public synchronized int placeOrder(int customerId, String address, String area,
+    public synchronized int placeOrder(int customerId, String address,
                                        Map<Integer, Integer> cart, int priority)
             throws SQLException {
 
-        if (area == null || !graph.hasLocation(area) || area.equals(CityMap.HUB)) {
-            throw new IllegalArgumentException("Choose a delivery area.");
-        }
-
-        int orderId = orderService.placeOrder(customerId, address, area, cart, priority);
+        int orderId = orderService.placeOrder(customerId, address, cart, priority);
 
         Order order = orderDAO.getOrderById(orderId);
         orderTable.put(orderId, order);   // instant lookup
@@ -96,12 +74,14 @@ public class DeliveryService {
         return orderId;
     }
 
-    /** Finds an order: hash table first (O(1)), database for old finished orders. */
+    // Finds an order: hash table first (O(1)), database for old finished orders. 
     public synchronized Order trackOrder(int orderId) throws SQLException {
-        if (orderId <= 0) throw new IllegalArgumentException("Invalid order ID.");
+        if (orderId <= 0) 
+            throw new IllegalArgumentException("Invalid order ID.");
 
         Order order = orderTable.get(orderId);
-        if (order != null) return order;
+        if (order != null) 
+            return order;
 
         return orderDAO.getOrderById(orderId);
     }
@@ -110,7 +90,8 @@ public class DeliveryService {
             throws SQLException {
 
         Order order = trackOrder(orderId);
-        if (order == null) throw new IllegalArgumentException("Order not found.");
+        if (order == null) 
+            throw new IllegalArgumentException("Order not found.");
         if (order.getCustomerId() != customerId) {
             throw new IllegalArgumentException("This is not your order.");
         }
@@ -125,10 +106,7 @@ public class DeliveryService {
         menuService.reload();             // stock was given back
     }
 
-    // =====================================================================
     //  ADMIN
-    // =====================================================================
-
     public synchronized void rejectOrder(int orderId) throws SQLException {
         orderDAO.updateStatusWithHistory(orderId, "REJECTED", "ADMIN");
         dispatcher.remove(orderId);
@@ -136,10 +114,6 @@ public class DeliveryService {
         menuService.reload();             // stock was given back
     }
 
-    /**
-     * Serves the next order: priority queue first, then the normal queue.
-     * The next free rider comes from the circular queue and the route from Dijkstra.
-     */
     public synchronized DispatchResult dispatchNext() throws SQLException {
 
         Order next = dispatcher.peekNext();
@@ -160,16 +134,6 @@ public class DeliveryService {
             return dispatchNext();
         }
 
-        if (!graph.hasLocation(fresh.getDeliveryArea())) {
-            throw new IllegalStateException("Order #" + fresh.getOrderId()
-                + " has no known delivery area, so no route can be found. Reject it first.");
-        }
-        DeliveryGraph.Route route = graph.shortestPath(CityMap.HUB, fresh.getDeliveryArea());
-        if (!route.isReachable()) {
-            throw new IllegalStateException("Order #" + fresh.getOrderId()
-                + " cannot be delivered now: no open road to " + fresh.getDeliveryArea() + ".");
-        }
-
         if (fresh.getOrderStatus().equals("PENDING")) {
             orderDAO.updateStatusWithHistory(fresh.getOrderId(), "CONFIRMED", "ADMIN");
         }
@@ -181,18 +145,22 @@ public class DeliveryService {
         refresh(fresh.getOrderId());
 
         return new DispatchResult(orderTable.get(fresh.getOrderId()),
-                                  riderService.getRider(riderId), route);
+                                  riderService.getRider(riderId));
     }
 
-    public synchronized List<Order> getPriorityQueueView() { return dispatcher.priorityOrders(); }
+    public synchronized List<Order> getPriorityQueueView() { 
+        return dispatcher.priorityOrders(); 
+    }
 
-    public synchronized List<Order> getNormalQueueView() { return dispatcher.normalOrders(); }
+    public synchronized List<Order> getNormalQueueView() { 
+        return dispatcher.normalOrders(); 
+    }
 
     public synchronized int getWaitingCount() {
         return dispatcher.priorityCount() + dispatcher.normalCount();
     }
 
-    /** Orders that are in the system and not finished, newest first (for the admin table). */
+    // Orders that are in the system and not finished, newest first (for the admin table). 
     public synchronized List<Order> getLiveOrders() {
         List<Order> list = new ArrayList<>();
         orderTable.forEach(e -> list.add(e.getValue()));
@@ -200,10 +168,7 @@ public class DeliveryService {
         return list;
     }
 
-    // =====================================================================
     //  RIDER
-    // =====================================================================
-
     public synchronized List<Order> getRiderOrders(int riderId) throws SQLException {
         List<Order> list = new ArrayList<>();
         for (Order o : orderDAO.getOrdersByRiderId(riderId)) {
@@ -230,25 +195,7 @@ public class DeliveryService {
         riderFinished(orderId, riderId);
     }
 
-    // =====================================================================
-    //  ROUTES
-    // =====================================================================
-
-    public DeliveryGraph.Route routeTo(String area) {
-        return graph.shortestPath(CityMap.HUB, area);
-    }
-
-    /** Rough time: distance / 25 km/h, plus 5 minutes for handing over the food. */
-    public static int estimateMinutes(double km) {
-        return (int) Math.round(km / AVERAGE_SPEED_KMH * 60.0) + 5;
-    }
-
-    public DeliveryGraph getGraph() { return graph; }
-
-    // =====================================================================
     //  INTERNALS
-    // =====================================================================
-
     // waiting = in a queue, not yet given to a rider
     private static boolean isWaitingForRider(Order o) {
         return o.getOrderStatus().equals("PENDING")
@@ -257,7 +204,8 @@ public class DeliveryService {
 
     private void checkRiderOwnsOrder(int orderId, int riderId) throws SQLException {
         Order order = orderDAO.getOrderById(orderId);
-        if (order == null) throw new IllegalArgumentException("Order not found.");
+        if (order == null) 
+            throw new IllegalArgumentException("Order not found.");
         if (order.getRiderId() == null || order.getRiderId() != riderId) {
             throw new IllegalArgumentException("This order is not assigned to you.");
         }
@@ -275,7 +223,9 @@ public class DeliveryService {
     // reload one order from the database and keep the hash table in step
     private void refresh(int orderId) throws SQLException {
         Order order = orderDAO.getOrderById(orderId);
-        if (order == null || order.isFinished()) orderTable.remove(orderId);
-        else orderTable.put(orderId, order);
+        if (order == null || order.isFinished()) 
+            orderTable.remove(orderId);
+        else 
+            orderTable.put(orderId, order);
     }
 }

@@ -8,14 +8,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-/**
- * Creates MySQL connections.
- *
- * Settings are NOT written in the code any more. They are read from
- * src/config.properties, and can be overridden by the
- * environment variables DB_URL, DB_USER and DB_PASSWORD.
- * Copy src/config.example.properties to src/config.properties and enter your own password.
- */
 public class DBConnection {
 
     private static final String DEFAULT_URL =
@@ -23,7 +15,6 @@ public class DBConnection {
         + "?useSSL=false&allowPublicKeyRetrieval=true";
 
     private static final Properties CONFIG = loadConfig();
-
     private DBConnection() { }
 
     private static Properties loadConfig() {
@@ -41,10 +32,10 @@ public class DBConnection {
         return props;
     }
 
-    /** Reads a setting: environment variable first, then config.properties. */
     public static String setting(String key, String envName, String defaultValue) {
         String env = envName == null ? null : System.getenv(envName);
-        if (env != null && !env.isEmpty()) return env;
+        if (env != null && !env.isEmpty()) 
+            return env;
         return CONFIG.getProperty(key, defaultValue);
     }
 
@@ -57,7 +48,7 @@ public class DBConnection {
         return DriverManager.getConnection(url, user, password);
     }
 
-    /** Quick check used when the program starts. */
+    /* Quick check used when the program starts. */
     public static void testConnection() throws SQLException {
         try (Connection ignored = getConnection()) {
             // connection opened and closed successfully

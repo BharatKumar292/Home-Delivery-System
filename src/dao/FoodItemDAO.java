@@ -1,9 +1,7 @@
-
 package dao;
 
 import database.DBConnection;
 import model.FoodItem;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +12,6 @@ public class FoodItemDAO {
     public List<FoodItem> getAllFoodItems() throws SQLException {
 
         List<FoodItem> foodItems = new ArrayList<>();
-
         String sql = "SELECT * FROM food_items";
 
         try (Connection con = DBConnection.getConnection();
@@ -49,11 +46,9 @@ public class FoodItemDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, foodId);
-
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (rs.next()) {
-
                     return new FoodItem(
                         rs.getInt("food_id"),
                         rs.getString("food_name"),
@@ -71,22 +66,18 @@ public class FoodItemDAO {
     }
 
     // Search food by name
-    public List<FoodItem> searchFoodByName(String foodName)
-            throws SQLException {
+    public List<FoodItem> searchFoodByName(String foodName) throws SQLException {
 
         List<FoodItem> foodItems = new ArrayList<>();
-
         String sql = "SELECT * FROM food_items WHERE food_name LIKE ?";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, "%" + foodName + "%");
-
             try (ResultSet rs = ps.executeQuery()) {
 
                 while (rs.next()) {
-
                     FoodItem food = new FoodItem(
                         rs.getInt("food_id"),
                         rs.getString("food_name"),
@@ -169,7 +160,6 @@ public class FoodItemDAO {
 
             ps.setBoolean(1, availability);
             ps.setInt(2, foodId);
-
             return ps.executeUpdate() > 0;
         }
     }
@@ -191,7 +181,6 @@ public class FoodItemDAO {
 
             ps.setInt(1, quantity);
             ps.setInt(2, foodId);
-
             return ps.executeUpdate() > 0;
         }
     }

@@ -12,9 +12,8 @@ public class FoodItem {
     private int stockQuantity;
     private boolean availability;
 
-    public FoodItem(int foodId, String foodName, int categoryId,
-                    String description, BigDecimal price,
-                    int stockQuantity, boolean availability) {
+    public FoodItem(int foodId, String foodName, int categoryId, String description, BigDecimal price, 
+        int stockQuantity, boolean availability) {
 
         setPrice(price);
         setStockQuantity(stockQuantity);

@@ -2,12 +2,6 @@ package dsa;
 
 import java.util.NoSuchElementException;
 
-/**
- * LIFO stack built on our own linked nodes.
- * Used for: "Undo last cart action" (the most recent action is undone first).
- *
- * push: O(1)   pop: O(1)   peek: O(1)
- */
 public class UndoStack<T> {
 
     private static class Node<T> {

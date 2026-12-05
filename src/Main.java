@@ -11,15 +11,9 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
 import java.awt.*;
 
-/**
- * Starting point of the Home Delivery System.
- * Opens a launcher; the Customer, Admin and Rider windows all share the
- * same in-memory queues, so open them from here (not as separate programs).
- */
 public class Main {
 
     private static JFrame launcher;
-
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Main::start);
     }
@@ -38,9 +32,9 @@ public class Main {
         cards.setBorder(new EmptyBorder(22, 22, 12, 22));
         cards.add(roleCard("Customer", "Browse the menu, build a cart, place and track orders.",
                 UI.BRAND, "Open Customer", CustomerDashboard::showWindow));
-        cards.add(roleCard("Admin", "Dispatch orders, manage menu, riders, roads and reports.",
+        cards.add(roleCard("Admin", "Dispatch orders, manage menu, riders and reports.",
                 UI.DARK, "Open Admin", () -> openAdmin(root)));
-        cards.add(roleCard("Rider", "See your deliveries, follow the route and update status.",
+        cards.add(roleCard("Rider", "See your deliveries and update their status.",
                 UI.GOOD, "Open Rider", RiderDashboard::showWindow));
         root.add(cards, BorderLayout.CENTER);
 
@@ -67,7 +61,8 @@ public class Main {
     private static JPanel foodStrip() {
         String[][] foods = { { "Zinger Burger", "Fast Food" }, { "Fajita Pizza", "Pizza" },
                 { "Chicken Biryani", "Desi" }, { "French Fries", "Fast Food" },
-                { "Mango Shake", "Drinks" }, { "Gulab Jamun", "Desserts" } };
+                { "Mango Shake", "Drinks" }, { "Gulab Jamun", "Desserts" },
+                { "Kheer", "Desserts" } };
 
         JPanel strip = new JPanel(new GridLayout(1, foods.length, 14, 0));
         strip.setBackground(Color.WHITE);

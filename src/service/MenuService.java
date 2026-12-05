@@ -10,12 +10,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The menu. Food items are loaded from the database into our own Binary Search
- * Tree (key = food name), so the menu can be shown in sorted order and searched
- * by name prefix without scanning every item.
- * Call reload() after the admin changes the menu.
- */
 public class MenuService {
 
     private final FoodItemDAO foodDAO = new FoodItemDAO();
@@ -24,7 +18,7 @@ public class MenuService {
     private final BinarySearchTree<String, FoodItem> menuTree = new BinarySearchTree<>();
     private List<Category> categories = new ArrayList<>();
 
-    /** Reads the whole menu from the database and rebuilds the tree. */
+    // Reads the whole menu from the database and rebuilds the tree. 
     public synchronized void reload() throws SQLException {
         List<FoodItem> items = foodDAO.getAllFoodItems();
         categories = categoryDAO.getAllCategories();
@@ -33,29 +27,29 @@ public class MenuService {
         for (FoodItem item : items) menuTree.insert(keyOf(item), item);
     }
 
-    /** All items sorted by name (in-order traversal of the BST). */
     public synchronized List<FoodItem> getSortedMenu(boolean onlyAvailable) {
         List<FoodItem> result = new ArrayList<>();
         menuTree.inOrder((key, item) -> {
-            if (!onlyAvailable || isOrderable(item)) result.add(item);
+            if (!onlyAvailable || isOrderable(item)) 
+                result.add(item);
         });
         return result;
     }
 
-    /** Items whose name starts with the text (case ignored), sorted by name. */
     public synchronized List<FoodItem> searchByPrefix(String text, boolean onlyAvailable) {
         String prefix = text == null ? "" : text.trim().toLowerCase();
-        if (prefix.isEmpty()) return getSortedMenu(onlyAvailable);
+        if (prefix.isEmpty()) 
+            return getSortedMenu(onlyAvailable);
 
         List<FoodItem> result = new ArrayList<>();
         // every key that starts with the prefix lies between prefix and prefix + highest char
         menuTree.range(prefix, prefix + Character.MAX_VALUE, (key, item) -> {
-            if (!onlyAvailable || isOrderable(item)) result.add(item);
+            if (!onlyAvailable || isOrderable(item)) 
+                result.add(item);
         });
         return result;
     }
 
-    /** Items of one category, sorted by name. */
     public synchronized List<FoodItem> getByCategory(int categoryId, boolean onlyAvailable) {
         List<FoodItem> result = new ArrayList<>();
         menuTree.inOrder((key, item) -> {
@@ -78,11 +72,15 @@ public class MenuService {
         return "?";
     }
 
-    public synchronized int menuSize() { return menuTree.size(); }
+    public synchronized int menuSize() { 
+        return menuTree.size(); 
+    }
 
-    public synchronized int treeHeight() { return menuTree.height(); }
+    public synchronized int treeHeight() { 
+        return menuTree.height(); 
+    }
 
-    // ---------- admin operations (database first, then refresh the tree) ----------
+    //  admin operations (database first, then refresh the tree) 
 
     public int addFood(FoodItem food) throws SQLException {
         validate(food);
@@ -119,7 +117,7 @@ public class MenuService {
         return id;
     }
 
-    // ---------- internals ----------
+    //  internals 
 
     private static boolean isOrderable(FoodItem item) {
         return item.isAvailability() && item.getStockQuantity() > 0;
@@ -132,7 +130,8 @@ public class MenuService {
     }
 
     private void validate(FoodItem food) {
-        if (food == null) throw new IllegalArgumentException("Food item cannot be null.");
+        if (food == null) 
+            throw new IllegalArgumentException("Food item cannot be null.");
         if (food.getFoodName() == null || food.getFoodName().trim().isEmpty()) {
             throw new IllegalArgumentException("Food name is required.");
         }

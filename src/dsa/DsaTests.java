@@ -1,25 +1,29 @@
 package dsa;
 
-
 import model.FoodItem;
 import model.Order;
 import service.Cart;
-import service.CityMap;
 import service.OrderDispatcher;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Random;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
-/**
- * Plain Java tests (no JUnit, no database needed).
- * Run with:  java -cp bin;src/mysql-connector-j-9.6.0.jar dsa.DsaTests
- */
+@SuppressWarnings({ "unchecked", "rawtypes" })
 public class DsaTests {
 
     private static int passed = 0;
     private static int failed = 0;
 
+    // prints FAIL when a check is wrong, and counts the result
     private static void check(String name, boolean condition) {
         if (condition) {
             passed++;
@@ -27,6 +31,10 @@ public class DsaTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    private static int asInt(Object value) {
+        return ((Integer) value).intValue();
     }
 
     public static void main(String[] args) {
@@ -38,86 +46,231 @@ public class DsaTests {
         linkedListTests();
         bstTests();
         sortTests();
-        graphTests();
         dispatcherTests();
         cartTests();
 
-        System.out.println("\nPassed: " + passed + "   Failed: " + failed);
-        if (failed > 0) System.exit(1);
+        System.out.println();
+        System.out.println("Passed: " + passed + "   Failed: " + failed);
+        if (failed > 0) {
+            System.exit(1);
+        }
     }
 
-    // ---------------------------------------------------------------
-    static void heapTests() {
-        BinaryHeap<Integer> max = new BinaryHeap<>((a, b) -> Integer.compare(b, a));
-        check("heap empty peek", max.peek() == null && max.isEmpty());
+    // Small helper classes. The data structures need them to know HOW to
+    // compare two values or WHICH values to remove.
 
-        Random rnd = new Random(1);
-        List<Integer> values = new ArrayList<>();
-        for (int i = 0; i < 500; i++) {
-            int v = rnd.nextInt(1000);
-            values.add(v);
-            max.insert(v);
+    // bigger number = higher priority
+    static class NumberCompare implements Comparator {
+        public int compare(Object a, Object b) {
+            return asInt(a) - asInt(b);
         }
-        Collections.sort(values, Collections.reverseOrder());
+    }
+
+    // compares items by a score stored in an array (like the waiting time of an order)
+    static int[] score;
+
+    static class ScoreCompare implements Comparator {
+        public int compare(Object a, Object b) {
+            return score[asInt(a)] - score[asInt(b)];
+        }
+    }
+
+    // shorter word first
+    static class LengthCompare implements Comparator {
+        public int compare(Object a, Object b) {
+            return ((String) a).length() - ((String) b).length();
+        }
+    }
+
+    static class IsEven implements Predicate {
+        public boolean test(Object x) {
+            return asInt(x) % 2 == 0;
+        }
+    }
+
+    static class IsNumber implements Predicate {
+        private int number;
+
+        IsNumber(int number) {
+            this.number = number;
+        }
+
+        public boolean test(Object x) {
+            return asInt(x) == number;
+        }
+    }
+
+    static class IsOneOfTwoWords implements Predicate {
+        private String first;
+        private String second;
+
+        IsOneOfTwoWords(String first, String second) {
+            this.first = first;
+            this.second = second;
+        }
+
+        public boolean test(Object x) {
+            return x.equals(first) || x.equals(second);
+        }
+    }
+
+    // collects the keys that the tree visits
+    static class KeyCollector implements BiConsumer {
+        List keys = new ArrayList();
+
+        public void accept(Object key, Object value) {
+            keys.add(key);
+        }
+    }
+
+    // counts how many entries the hash table visits
+    static class Counter implements Consumer {
+        int count = 0;
+
+        public void accept(Object entry) {
+            count++;
+        }
+    }
+
+    // two Bad objects always have the same hash code, so they collide in the hash table
+    static class Bad {
+        int id;
+
+        Bad(int id) {
+            this.id = id;
+        }
+
+        @Override
+        public int hashCode() {
+            return 42;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof Bad)) {
+                return false;
+            }
+            return ((Bad) other).id == id;
+        }
+    }
+
+    // Max heap
+    static void heapTests() {
+        MaxHeap heap = new MaxHeap(new NumberCompare());
+        check("heap empty peek", heap.peek() == null && heap.isEmpty());
+
+        // put 500 random numbers in and take them out again
+        Random random = new Random(1);
+        int[] values = new int[500];
+        for (int i = 0; i < 500; i++) {
+            values[i] = random.nextInt(1000);
+            heap.insert(values[i]);
+        }
+        Arrays.sort(values);                       // smallest ... biggest
+
         boolean sorted = true;
-        for (int expected : values) sorted &= (max.poll() == expected);
-        check("heap returns biggest first (500 random)", sorted && max.isEmpty());
+        for (int i = 499; i >= 0; i--) {           // the heap must give the biggest first
+            if (asInt(heap.extractMax()) != values[i]) {
+                sorted = false;
+            }
+        }
+        check("heap returns biggest first (500 random)", sorted && heap.isEmpty());
 
-        BinaryHeap<Integer> h = new BinaryHeap<>(Integer::compare);
-        for (int i = 10; i >= 1; i--) h.insert(i);
-        int removed = h.removeIf(x -> x % 2 == 0);
+        MaxHeap h = new MaxHeap(new NumberCompare());
+        for (int i = 1; i <= 10; i++) {
+            h.insert(i);
+        }
+        check("heap peek is the maximum", asInt(h.peek()) == 10);
+
+        int removed = h.removeIf(new IsEven());
         check("heap removeIf count", removed == 5 && h.size() == 5);
-        check("heap removeIf keeps order", h.poll() == 1 && h.poll() == 3 && h.poll() == 5);
+        check("heap removeIf keeps order",
+              asInt(h.extractMax()) == 9 && asInt(h.extractMax()) == 7 && asInt(h.extractMax()) == 5);
 
-        // rebuild after priorities change (aging)
-        int[] score = { 5, 4, 3, 2, 1 };
-        BinaryHeap<Integer> aging = new BinaryHeap<>((a, b) -> Integer.compare(score[b], score[a]));
-        for (int i = 0; i < 5; i++) aging.insert(i);
-        score[4] = 100;                     // item 4 suddenly matters most
+        check("heap toSortedList (best first, heap unchanged)",
+              h.toSortedList().equals(Arrays.asList(3, 1)) && h.size() == 2);
+
+        // aging: the priority of waiting items changes, so the heap is rebuilt
+        score = new int[] { 1, 2, 3, 4, 5 };
+        MaxHeap aging = new MaxHeap(new ScoreCompare());
+        for (int i = 0; i < 5; i++) {
+            aging.insert(i);
+        }
+        score[0] = 100;                            // item 0 suddenly matters most
         aging.rebuild();
-        check("heap rebuild after score change", aging.poll() == 4);
+        check("heap rebuild after score change", asInt(aging.extractMax()) == 0);
 
         boolean threw = false;
-        try { new BinaryHeap<Integer>(Integer::compare).poll(); } catch (NoSuchElementException e) { threw = true; }
-        check("heap poll on empty throws", threw);
+        try {
+            new MaxHeap(new NumberCompare()).extractMax();
+        } catch (NoSuchElementException e) {
+            threw = true;
+        }
+        check("heap extractMax on empty throws", threw);
     }
 
+    // Linked queue (FIFO)
     static void queueTests() {
-        LinkedQueue<String> q = new LinkedQueue<>();
-        q.enqueue("a"); q.enqueue("b"); q.enqueue("c");
+        LinkedQueue q = new LinkedQueue();
+        q.enqueue("a");
+        q.enqueue("b");
+        q.enqueue("c");
         check("queue FIFO", q.dequeue().equals("a") && q.peek().equals("b") && q.size() == 2);
 
-        q.enqueue("d"); q.enqueue("e");
-        LinkedQueue<String> removed = q.removeIf(s -> s.equals("c") || s.equals("e"));
+        q.enqueue("d");
+        q.enqueue("e");
+        LinkedQueue removed = q.removeIf(new IsOneOfTwoWords("c", "e"));
         check("queue removeIf size", q.size() == 2 && removed.size() == 2);
-        check("queue removeIf tail still valid", q.dequeue().equals("b") && q.dequeue().equals("d") && q.isEmpty());
+        check("queue removeIf tail still valid",
+              q.dequeue().equals("b") && q.dequeue().equals("d") && q.isEmpty());
+
         q.enqueue("x");
         check("queue reusable after empty", q.peek().equals("x"));
 
         boolean threw = false;
-        try { new LinkedQueue<Integer>().dequeue(); } catch (NoSuchElementException e) { threw = true; }
+        try {
+            new LinkedQueue().dequeue();
+        } catch (NoSuchElementException e) {
+            threw = true;
+        }
         check("queue dequeue on empty throws", threw);
     }
 
+    // Stack
     static void stackTests() {
-        UndoStack<Integer> s = new UndoStack<>();
-        s.push(1); s.push(2); s.push(3);
-        check("stack LIFO", s.pop() == 3 && s.peek() == 2 && s.size() == 2);
+        UndoStack s = new UndoStack();
+        s.push(1);
+        s.push(2);
+        s.push(3);
+        check("stack LIFO", asInt(s.pop()) == 3 && asInt(s.peek()) == 2 && s.size() == 2);
+
         s.clear();
         check("stack clear", s.isEmpty());
+
         boolean threw = false;
-        try { s.pop(); } catch (NoSuchElementException e) { threw = true; }
+        try {
+            s.pop();
+        } catch (NoSuchElementException e) {
+            threw = true;
+        }
         check("stack pop on empty throws", threw);
     }
 
+    // Hash table
     static void hashTableTests() {
-        HashTable<Integer, String> t = new HashTable<>(4);
-        for (int i = 0; i < 1000; i++) t.put(i, "v" + i);
+        HashTable t = new HashTable(4);
+        for (int i = 0; i < 1000; i++) {
+            t.put(i, "v" + i);
+        }
         check("hash size after 1000 puts", t.size() == 1000);
         check("hash resized", t.capacity() > 4);
 
         boolean all = true;
-        for (int i = 0; i < 1000; i++) all &= ("v" + i).equals(t.get(i));
+        for (int i = 0; i < 1000; i++) {
+            if (!("v" + i).equals(t.get(i))) {
+                all = false;
+            }
+        }
         check("hash get all after resize", all);
 
         t.put(5, "changed");
@@ -125,161 +278,156 @@ public class DsaTests {
         check("hash remove", "changed".equals(t.remove(5)) && t.get(5) == null && t.size() == 999);
         check("hash remove missing", t.remove(5) == null);
 
-        // force collisions: keys with the same hash code
-        class Bad {
-            final int id;
-            Bad(int id) { this.id = id; }
-            @Override public int hashCode() { return 42; }
-            @Override public boolean equals(Object o) { return o instanceof Bad && ((Bad) o).id == id; }
+        // 50 keys with the same hash code, so they all land in one chain
+        HashTable c = new HashTable();
+        for (int i = 0; i < 50; i++) {
+            c.put(new Bad(i), i);
         }
-        HashTable<Bad, Integer> c = new HashTable<>();
-        for (int i = 0; i < 50; i++) c.put(new Bad(i), i);
         boolean ok = c.size() == 50;
-        for (int i = 0; i < 50; i++) ok &= (c.get(new Bad(i)) == i);
+        for (int i = 0; i < 50; i++) {
+            if (asInt(c.get(new Bad(i))) != i) {
+                ok = false;
+            }
+        }
         c.remove(new Bad(25));
-        ok &= c.get(new Bad(25)) == null && c.get(new Bad(26)) == 26;
+        ok = ok && c.get(new Bad(25)) == null && asInt(c.get(new Bad(26))) == 26;
         check("hash handles collisions", ok);
 
-        int[] count = { 0 };
-        t.forEach(e -> count[0]++);
-        check("hash forEach visits all", count[0] == t.size());
+        Counter counter = new Counter();
+        t.forEach(counter);
+        check("hash forEach visits all", counter.count == t.size());
     }
 
+    // Circular queue (riders)
     static void circularQueueTests() {
-        CircularQueue<Integer> r = new CircularQueue<>(3);
-        r.enqueue(1); r.enqueue(2); r.enqueue(3);
-        check("ring dequeue", r.dequeue() == 1);
-        r.enqueue(4);                                   // wraps around the array end
+        CircularQueue r = new CircularQueue(3);
+        r.enqueue(1);
+        r.enqueue(2);
+        r.enqueue(3);
+        check("ring dequeue", asInt(r.dequeue()) == 1);
+
+        r.enqueue(4);                              // goes around the end of the array
         check("ring wraps", r.toList().equals(Arrays.asList(2, 3, 4)));
-        r.enqueue(5);                                   // full -> grows
+
+        r.enqueue(5);                              // the ring was full, so it grows
         check("ring grows keeps order", r.toList().equals(Arrays.asList(2, 3, 4, 5)));
         check("ring remove middle", r.remove(3) && r.toList().equals(Arrays.asList(2, 4, 5)));
         check("ring remove missing", !r.remove(99));
         check("ring contains", r.contains(4) && !r.contains(3));
-        while (!r.isEmpty()) r.dequeue();
+
+        while (!r.isEmpty()) {
+            r.dequeue();
+        }
         check("ring empty", r.peek() == null);
 
-        // fair rotation: take the front rider, return him to the back
-        CircularQueue<Integer> riders = new CircularQueue<>(4);
-        riders.enqueue(1); riders.enqueue(2); riders.enqueue(3);
-        StringBuilder order = new StringBuilder();
+        // fair turns: take the rider at the front and send him to the back
+        CircularQueue riders = new CircularQueue(4);
+        riders.enqueue(1);
+        riders.enqueue(2);
+        riders.enqueue(3);
+        String order = "";
         for (int i = 0; i < 7; i++) {
-            int rider = riders.dequeue();
-            order.append(rider);
+            int rider = asInt(riders.dequeue());
+            order = order + rider;
             riders.enqueue(rider);
         }
-        check("ring round robin", order.toString().equals("1231231"));
+        check("ring round robin", order.equals("1231231"));
     }
 
+    // Linked list
     static void linkedListTests() {
-        SinglyLinkedList<Integer> l = new SinglyLinkedList<>();
-        l.addLast(2); l.addLast(3); l.addFirst(1);
-        check("list order", l.get(0) == 1 && l.get(2) == 3 && l.size() == 3);
-        check("list remove tail", l.removeFirstMatch(x -> x == 3));
+        SinglyLinkedList l = new SinglyLinkedList();
+        l.addLast(2);
+        l.addLast(3);
+        l.addFirst(1);
+        check("list order", asInt(l.get(0)) == 1 && asInt(l.get(2)) == 3 && l.size() == 3);
+
+        check("list remove tail", l.removeFirstMatch(new IsNumber(3)));
         l.addLast(9);
-        check("list tail valid after remove", l.get(2) == 9);
-        check("list remove head", l.removeFirstMatch(x -> x == 1) && l.get(0) == 2);
-        check("list find", l.find(x -> x == 9) == 9 && l.find(x -> x == 77) == null);
+        check("list tail valid after remove", asInt(l.get(2)) == 9);
+        check("list remove head", l.removeFirstMatch(new IsNumber(1)) && asInt(l.get(0)) == 2);
+        check("list find", asInt(l.find(new IsNumber(9))) == 9 && l.find(new IsNumber(77)) == null);
     }
 
+    // Binary search tree (menu)
     static void bstTests() {
-        BinarySearchTree<String, Integer> t = new BinarySearchTree<>();
+        BinarySearchTree t = new BinarySearchTree();
         String[] keys = { "pizza", "burger", "biryani", "karahi", "fries", "kheer", "cola" };
-        for (int i = 0; i < keys.length; i++) t.insert(keys[i], i);
+        for (int i = 0; i < keys.length; i++) {
+            t.insert(keys[i], i);
+        }
 
-        List<String> visited = new ArrayList<>();
-        t.inOrder((k, v) -> visited.add(k));
-        List<String> expected = new ArrayList<>(Arrays.asList(keys));
-        Collections.sort(expected);
-        check("bst in-order is sorted", visited.equals(expected));
-        check("bst find", t.find("karahi") == 3 && t.find("sushi") == null);
+        // in-order visit must give the names in alphabetical order
+        KeyCollector visited = new KeyCollector();
+        t.inOrder(visited);
+        String[] alphabetical = keys.clone();
+        Arrays.sort(alphabetical);
+        check("bst in-order is sorted", visited.keys.equals(Arrays.asList(alphabetical)));
+        check("bst find", asInt(t.find("karahi")) == 3 && t.find("sushi") == null);
 
-        List<String> prefix = new ArrayList<>();
-        t.range("b", "b" + Character.MAX_VALUE, (k, v) -> prefix.add(k));
-        check("bst prefix range", prefix.equals(Arrays.asList("biryani", "burger")));
+        // all names that start with "b"
+        KeyCollector prefix = new KeyCollector();
+        t.range("b", "b" + Character.MAX_VALUE, prefix);
+        check("bst prefix range", prefix.keys.equals(Arrays.asList("biryani", "burger")));
 
         t.insert("karahi", 99);
-        check("bst insert same key replaces", t.size() == 7 && t.find("karahi") == 99);
+        check("bst insert same key replaces", t.size() == 7 && asInt(t.find("karahi")) == 99);
 
         check("bst remove leaf", t.remove("cola") && t.find("cola") == null);
         check("bst remove two children", t.remove("burger") && t.find("burger") == null);
         check("bst remove missing", !t.remove("nothing"));
-        List<String> after = new ArrayList<>();
-        t.inOrder((k, v) -> after.add(k));
-        List<String> exp2 = new ArrayList<>(after);
-        Collections.sort(exp2);
-        check("bst still sorted after removes", after.equals(exp2) && after.size() == 5 && t.size() == 5);
+
+        KeyCollector after = new KeyCollector();
+        t.inOrder(after);
+        String[] remaining = (String[]) after.keys.toArray(new String[0]);
+        String[] remainingSorted = remaining.clone();
+        Arrays.sort(remainingSorted);
+        check("bst still sorted after removes",
+              Arrays.equals(remaining, remainingSorted) && remaining.length == 5 && t.size() == 5);
     }
 
+    // Sorting
     static void sortTests() {
-        Random rnd = new Random(7);
+        Random random = new Random(7);
         boolean ok = true;
         for (int round = 0; round < 50; round++) {
-            int n = rnd.nextInt(200);
+            int n = random.nextInt(200);
             Integer[] a = new Integer[n];
-            for (int i = 0; i < n; i++) a[i] = rnd.nextInt(50);
-            Integer[] m = a.clone(), q = a.clone(), ref = a.clone();
-            Arrays.sort(ref);
-            Sorter.mergeSort(m, Integer::compare);
-            Sorter.quickSort(q, Integer::compare);
-            ok &= Arrays.equals(m, ref) && Arrays.equals(q, ref);
+            for (int i = 0; i < n; i++) {
+                a[i] = random.nextInt(50);
+            }
+            Integer[] merge = a.clone();
+            Integer[] quick = a.clone();
+            Integer[] expected = a.clone();
+
+            Arrays.sort(expected);                 // Java's own sort, only to compare
+            Sorter.mergeSort(merge, new NumberCompare());
+            Sorter.quickSort(quick, new NumberCompare());
+            if (!Arrays.equals(merge, expected) || !Arrays.equals(quick, expected)) {
+                ok = false;
+            }
         }
         check("mergeSort + quickSort match Arrays.sort (50 random arrays)", ok);
 
         Integer[] sortedInput = new Integer[1000];
-        for (int i = 0; i < sortedInput.length; i++) sortedInput[i] = i;
+        for (int i = 0; i < sortedInput.length; i++) {
+            sortedInput[i] = i;
+        }
         Integer[] copy = sortedInput.clone();
-        Sorter.quickSort(copy, Integer::compare);
+        Sorter.quickSort(copy, new NumberCompare());
         check("quickSort on already sorted input", Arrays.equals(copy, sortedInput));
 
-        // merge sort is stable
+        // merge sort is stable: words with the same length stay in their old order
         String[] words = { "bb", "a", "cc", "d", "ee", "f" };
-        Sorter.mergeSort(words, Comparator.comparingInt(String::length));
-        check("mergeSort is stable", Arrays.equals(words, new String[] { "a", "d", "f", "bb", "cc", "ee" }));
+        Sorter.mergeSort(words, new LengthCompare());
+        check("mergeSort is stable",
+              Arrays.equals(words, new String[] { "a", "d", "f", "bb", "cc", "ee" }));
     }
 
-    static void graphTests() {
-        DeliveryGraph g = new DeliveryGraph();
-        for (String s : new String[] { "A", "B", "C", "D", "E" }) g.addLocation(s);
-        g.addRoad("A", "B", 4);
-        g.addRoad("A", "C", 1);
-        g.addRoad("C", "B", 2);
-        g.addRoad("B", "D", 5);
-        g.addRoad("C", "D", 8);
-
-        DeliveryGraph.Route r = g.shortestPath("A", "D");
-        check("dijkstra distance (hand worked: A-C-B-D = 8)", r.isReachable() && r.getDistanceKm() == 8.0);
-        check("dijkstra path", r.toString().replace(" ", "").equals("A->C->B->D"));
-
-        check("dijkstra same node", g.shortestPath("A", "A").getDistanceKm() == 0);
-        check("dijkstra unreachable node", !g.shortestPath("A", "E").isReachable());
-
-        g.setRoadBlocked("A", "C", true);
-        DeliveryGraph.Route around = g.shortestPath("A", "D");
-        check("blocked road -> reroute (A-B-D = 9)", around.isReachable() && around.getDistanceKm() == 9.0);
-        g.setRoadBlocked("B", "D", true);
-        DeliveryGraph.Route around2 = g.shortestPath("A", "D");
-        check("two blocked roads -> A-B-C-D = 14", around2.getDistanceKm() == 14.0);
-        g.setRoadBlocked("C", "D", true);
-        check("all roads to D blocked -> unreachable", !g.shortestPath("A", "D").isReachable());
-        g.setRoadBlocked("A", "C", false);
-        g.setRoadBlocked("B", "D", false);
-        check("unblock restores route", g.shortestPath("A", "D").getDistanceKm() == 8.0);
-
-        // the real city map: every area must be reachable from the hub
-        DeliveryGraph city = CityMap.createDefault();
-        boolean allReachable = true;
-        for (String place : city.getLocations()) {
-            allReachable &= city.shortestPath(CityMap.HUB, place).isReachable();
-        }
-        check("city map is fully connected", allReachable);
-        check("city map hub->Clock Tower = 1.2", city.shortestPath(CityMap.HUB, "Clock Tower").getDistanceKm() == 1.2);
-    }
-
-    // ---------------------------------------------------------------
+    // Order dispatcher (heap + FIFO queue + aging)
     private static Order order(int id, int priority, int minutesAgo) {
         return new Order(id, 1, null, LocalDateTime.now().minusMinutes(minutesAgo),
-                "address", "Clock Tower", BigDecimal.ZERO, new BigDecimal("50"),
+                "address", BigDecimal.ZERO, new BigDecimal("50"),
                 new BigDecimal("50"), priority, "PENDING");
     }
 
@@ -298,27 +446,31 @@ public class DsaTests {
         check("dispatch: last normal", d.pollNext().getOrderId() == 2);
         check("dispatch: empty gives null", d.pollNext() == null && d.isEmpty());
 
-        // aging: a normal order that waited 12 minutes has score 1 + 12/5 = 3.4  -> promoted
+        // aging: a normal order that waited 12 minutes has score 1 + 12/5 = 3.4, so it is promoted
         OrderDispatcher aging = new OrderDispatcher();
-        aging.add(order(10, 1, 12));    // old normal order  -> becomes priority
-        aging.add(order(11, 3, 0));     // fresh high order  -> score 3.0
+        aging.add(order(10, 1, 12));    // old normal order
+        aging.add(order(11, 3, 0));     // fresh high order, score 3.0
         check("aging: 12 minute old normal order beats a fresh priority-3 order",
               aging.pollNext().getOrderId() == 10);
 
         OrderDispatcher young = new OrderDispatcher();
-        young.add(order(20, 1, 3));     // 1 + 0.6 = 1.6 -> stays normal
+        young.add(order(20, 1, 3));     // 1 + 0.6 = 1.6, stays in the normal queue
         young.add(order(21, 3, 0));
         check("aging: 3 minute old normal order is NOT promoted",
               young.pollNext().getOrderId() == 21);
 
-        // cancelling removes from the right line
+        // a cancelled order must leave the line it is in
         OrderDispatcher c = new OrderDispatcher();
-        c.add(order(30, 1, 0)); c.add(order(31, 5, 0)); c.add(order(32, 1, 0));
-        c.remove(31); c.remove(30);
-        check("remove cancelled orders from both lines", c.priorityCount() == 0 && c.normalCount() == 1
-              && c.peekNext().getOrderId() == 32);
+        c.add(order(30, 1, 0));
+        c.add(order(31, 5, 0));
+        c.add(order(32, 1, 0));
+        c.remove(31);
+        c.remove(30);
+        check("remove cancelled orders from both lines",
+              c.priorityCount() == 0 && c.normalCount() == 1 && c.peekNext().getOrderId() == 32);
     }
 
+    // Cart (linked list + undo stack)
     private static FoodItem food(int id, String name, String price, int stock) {
         return new FoodItem(id, name, 1, "", new BigDecimal(price), stock, true);
     }
@@ -331,12 +483,13 @@ public class DsaTests {
         cart.add(burger, 2);
         cart.add(fries, 1);
         cart.add(burger, 1);
-        check("cart merges same food", cart.getLines().size() == 2
-              && cart.getLines().get(0).getQuantity() == 3);
+        check("cart merges same food",
+              cart.getLines().size() == 2 && cart.getLines().get(0).getQuantity() == 3);
         check("cart subtotal", cart.getSubtotal().compareTo(new BigDecimal("1550")) == 0);
 
         check("undo add burger", cart.undo() && cart.getLines().get(0).getQuantity() == 2);
         check("undo add fries removes the line", cart.undo() && cart.getLines().size() == 1);
+
         cart.change(burger, 5);
         cart.remove(burger);
         check("remove empties cart", cart.isEmpty());
@@ -348,7 +501,11 @@ public class DsaTests {
         check("nothing left to undo", !cart.undo() && !cart.canUndo());
 
         boolean threw = false;
-        try { cart.add(fries, 4); } catch (IllegalArgumentException e) { threw = true; }
+        try {
+            cart.add(fries, 4);                    // only 3 in stock
+        } catch (IllegalArgumentException e) {
+            threw = true;
+        }
         check("cart refuses more than stock", threw && cart.isEmpty());
         check("cart toMap", cart.toMap().isEmpty());
     }

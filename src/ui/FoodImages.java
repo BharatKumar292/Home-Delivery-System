@@ -9,15 +9,6 @@ import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 
-/**
- * Pictures for food items.
- *
- * 1. If a photo exists in the folder  src/images  (or  images)  with the food name,
- *    for example  zinger-burger.jpg  or  chicken-biryani.png , that photo is used.
- * 2. Otherwise a small illustration is drawn (burger, pizza, plate, drink, dessert).
- *
- * Pictures are kept in our own HashTable so each one is made only once.
- */
 public final class FoodImages {
 
     private static final HashTable<String, ImageIcon> CACHE = new HashTable<>();
@@ -26,7 +17,7 @@ public final class FoodImages {
 
     private FoodImages() { }
 
-    /** Picture for a food, as a square icon of the given size. */
+    // Picture for a food, as a square icon of the given size. 
     public static ImageIcon get(String foodName, String categoryName, int size) {
         String key = slug(foodName) + "@" + size;
         ImageIcon icon = CACHE.get(key);
@@ -38,7 +29,7 @@ public final class FoodImages {
         return icon;
     }
 
-    /** "Zinger Burger" -> "zinger-burger" */
+    // "Zinger Burger" -> "zinger-burger" 
     public static String slug(String name) {
         return name == null ? "" : name.trim().toLowerCase().replaceAll("[^a-z0-9]+", "-")
                                        .replaceAll("^-|-$", "");
@@ -79,9 +70,7 @@ public final class FoodImages {
         return out;
     }
 
-    // =====================================================================
     //  drawn illustrations
-    // =====================================================================
 
     private static BufferedImage draw(String foodName, String categoryName, int size) {
         String n = (foodName == null ? "" : foodName).toLowerCase();

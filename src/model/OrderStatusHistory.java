@@ -19,9 +19,7 @@ public class OrderStatusHistory {
     private LocalDateTime changedAt;
     private String changedByRole;
 
-    public OrderStatusHistory(int historyId, int orderId,
-                              String oldStatus, String newStatus,
-                              LocalDateTime changedAt,
+    public OrderStatusHistory(int historyId, int orderId, String oldStatus, String newStatus, LocalDateTime changedAt, 
                               String changedByRole) {
 
         this.historyId = historyId;
@@ -71,8 +69,7 @@ public class OrderStatusHistory {
 
     public void setChangedByRole(String changedByRole) {
 
-        if (changedByRole == null ||
-            !VALID_ROLES.contains(changedByRole)) {
+        if (changedByRole == null || !VALID_ROLES.contains(changedByRole)) {
             throw new IllegalArgumentException(
                 "Invalid role: " + changedByRole
             );

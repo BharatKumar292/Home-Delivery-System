@@ -1,4 +1,3 @@
-
 package dao;
 
 import database.DBConnection;
@@ -14,7 +13,6 @@ public class CategoryDAO {
     public List<Category> getAllCategories() throws SQLException {
 
         List<Category> categories = new ArrayList<>();
-
         String sql = "SELECT category_id, category_name FROM categories";
 
         try (Connection con = DBConnection.getConnection();
@@ -22,11 +20,7 @@ public class CategoryDAO {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-                Category category = new Category(
-                    rs.getInt("category_id"),
-                    rs.getString("category_name")
-                );
-
+                Category category = new Category(rs.getInt("category_id"), rs.getString("category_name"));
                 categories.add(category);
             }
         }
@@ -43,14 +37,10 @@ public class CategoryDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, categoryId);
-
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (rs.next()) {
-                    return new Category(
-                        rs.getInt("category_id"),
-                        rs.getString("category_name")
-                    );
+                    return new Category(rs.getInt("category_id"), rs.getString("category_name"));
                 }
             }
         }
@@ -68,9 +58,7 @@ public class CategoryDAO {
                  sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setString(1, category.getCategoryName());
-
             ps.executeUpdate();
-
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
                     return rs.getInt(1);

@@ -1,13 +1,11 @@
 package admin;
 
-import dsa.DeliveryGraph;
 import model.Category;
 import model.FoodItem;
 import model.Order;
 import model.OrderStatusHistory;
 import model.Rider;
 import service.AppContext;
-import service.CityMap;
 import service.DeliveryService;
 import service.OrderDispatcher;
 import service.ReportService;
@@ -21,10 +19,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Admin window: live queues and dispatch, menu management, riders,
- * roads and routes, sorted reports and order history.
- */
+
 public class AdminDashboard extends JPanel {
 
     private static class Choice {
@@ -40,11 +35,11 @@ public class AdminDashboard extends JPanel {
     private final JLabel freeRiderCount = new JLabel("0");
     private final JLabel liveCount = new JLabel("0");
     private final DefaultTableModel priorityModel =
-            UI.model("Order", "Priority", "Area", "Waiting (min)", "Score");
+            UI.model("Order", "Priority", "Waiting (min)", "Score");
     private final DefaultTableModel normalModel =
-            UI.model("Order", "Priority", "Area", "Waiting (min)", "Score");
+            UI.model("Order", "Priority", "Waiting (min)", "Score");
     private final DefaultTableModel liveModel =
-            UI.model("Order", "Placed", "Status", "Priority", "Area", "Rider", "Total");
+            UI.model("Order", "Placed", "Status", "Priority", "Rider", "Total");
     private final JTable priorityTable = UI.table(priorityModel);
     private final JTable normalTable = UI.table(normalModel);
     private final JTable liveTable = UI.table(liveModel);
@@ -73,12 +68,6 @@ public class AdminDashboard extends JPanel {
     private final JTextField riderPhone = new JTextField(11);
     private final JTextField riderVehicle = new JTextField(9);
 
-    // ---- roads tab
-    private final DefaultTableModel roadModel = UI.model("From", "To", "Distance (km)", "Status");
-    private final JTable roadTable = UI.table(roadModel);
-    private final JComboBox<String> routeArea = new JComboBox<>();
-    private final JTextArea routeText = new JTextArea(6, 40);
-
     // ---- reports tab
     private final JComboBox<String> reportBox = new JComboBox<>(new String[] {
         "Sales: delivered orders by amount (merge sort)",
@@ -104,14 +93,13 @@ public class AdminDashboard extends JPanel {
     public AdminDashboard() {
         super(new BorderLayout());
 
-        add(UI.banner("Admin", "Dispatch orders, manage menu, riders and roads, see reports"),
+        add(UI.banner("Admin", "Dispatch orders, manage menu and riders, see reports"),
             BorderLayout.NORTH);
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Orders & Dispatch", buildDispatchTab());
         tabs.addTab("Menu", buildMenuTab());
         tabs.addTab("Riders", buildRidersTab());
-        tabs.addTab("Roads & Routes", buildRoadsTab());
         tabs.addTab("Reports", buildReportsTab());
         tabs.addTab("Order History", buildHistoryTab());
         add(tabs, BorderLayout.CENTER);
@@ -125,7 +113,6 @@ public class AdminDashboard extends JPanel {
         refreshDispatch();
         refreshMenu();
         refreshRiders();
-        refreshRoads();
     }
 
     // =====================================================================
@@ -149,9 +136,9 @@ public class AdminDashboard extends JPanel {
         head.add(cards, BorderLayout.NORTH);
         head.add(buttons, BorderLayout.SOUTH);
 
-        UI.center(priorityTable, 0, 1, 3, 4);
-        UI.center(normalTable, 0, 1, 3, 4);
-        UI.center(liveTable, 0, 2, 3, 5);
+        UI.center(priorityTable, 0, 1, 2, 3);
+        UI.center(normalTable, 0, 1, 2, 3);
+        UI.center(liveTable, 0, 2, 3, 4);
 
         JPanel queues = new JPanel(new GridLayout(1, 2, 8, 0));
         queues.add(UI.titled("Priority queue (max-heap): express + aged orders - served first",
@@ -183,7 +170,7 @@ public class AdminDashboard extends JPanel {
             for (Order o : liveOrders) {
                 liveModel.addRow(new Object[] { o.getOrderId(), UI.time(o.getOrderDate()),
                         UI.status(o.getOrderStatus()), UI.priorityName(o.getPriority()),
-                        o.getDeliveryArea(), o.getRiderId() == null ? "-" : "#" + o.getRiderId(),
+                        o.getRiderId() == null ? "-" : "#" + o.getRiderId(),
                         UI.money(o.getTotalAmount()) });
             }
 
@@ -199,7 +186,6 @@ public class AdminDashboard extends JPanel {
         model.setRowCount(0);
         for (Order o : orders) {
             model.addRow(new Object[] { o.getOrderId(), UI.priorityName(o.getPriority()),
-                    o.getDeliveryArea(),
                     String.format("%.1f", OrderDispatcher.minutesWaiting(o, now)),
                     String.format("%.1f", OrderDispatcher.score(o, now)) });
         }
@@ -208,16 +194,12 @@ public class AdminDashboard extends JPanel {
     private void dispatchNext() {
         UI.run(this, () -> {
             DeliveryService.DispatchResult r = AppContext.delivery.dispatchNext();
-            DeliveryGraph.Route route = r.getRoute();
             refreshDispatch();
             refreshRiders();
 
             UI.info(this, "Order #" + r.getOrder().getOrderId() + " ("
                     + UI.priorityName(r.getOrder().getPriority()) + ") dispatched.\n\n"
-                    + "Rider: " + r.getRider().getRiderName() + " (" + r.getRider().getPhone() + ")\n"
-                    + "Route: " + route + "\n"
-                    + String.format("Distance: %.1f km, about %d minutes",
-                        route.getDistanceKm(), DeliveryService.estimateMinutes(route.getDistanceKm())));
+                    + "Rider: " + r.getRider().getRiderName() + " (" + r.getRider().getPhone() + ")");
         });
     }
 
@@ -414,75 +396,6 @@ public class AdminDashboard extends JPanel {
     }
 
     // =====================================================================
-    //  ROADS AND ROUTES
-    // =====================================================================
-
-    private JComponent buildRoadsTab() {
-        UI.center(roadTable, 2, 3);
-
-        JPanel buttons = UI.flow(
-                UI.primary("Block / unblock selected road", this::toggleRoad),
-                new JLabel("A blocked road is ignored by Dijkstra, so routes go around it."));
-
-        routeArea.removeAllItems();
-        for (String place : AppContext.map.getLocations()) {
-            if (!place.equals(CityMap.HUB)) routeArea.addItem(place);
-        }
-        routeText.setEditable(false);
-        routeText.setLineWrap(true);
-        routeText.setWrapStyleWord(true);
-
-        JPanel tester = new JPanel(new BorderLayout());
-        tester.add(UI.flow(new JLabel("Route from the hub to:"), routeArea,
-                UI.button("Find shortest route", this::testRoute)), BorderLayout.NORTH);
-        tester.add(new JScrollPane(routeText), BorderLayout.CENTER);
-
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.add(buttons, BorderLayout.NORTH);
-        panel.add(UI.titled("Roads (sample map of Sukkur, distances are approximate)",
-                  new JScrollPane(roadTable)), BorderLayout.CENTER);
-        panel.add(UI.titled("Route tester (Dijkstra)", tester), BorderLayout.SOUTH);
-        return panel;
-    }
-
-    private void refreshRoads() {
-        int selected = roadTable.getSelectedRow();
-        roadModel.setRowCount(0);
-        for (String[] road : AppContext.map.getRoadList()) {
-            roadModel.addRow(new Object[] { road[0], road[1],
-                    AppContext.map.getRoadKm(road[0], road[1]),
-                    AppContext.map.isRoadBlocked(road[0], road[1]) ? "BLOCKED" : "Open" });
-        }
-        if (selected >= 0 && selected < roadModel.getRowCount()) {
-            roadTable.setRowSelectionInterval(selected, selected);
-        }
-    }
-
-    private void toggleRoad() {
-        UI.run(this, () -> {
-            int row = roadTable.getSelectedRow();
-            if (row < 0) throw new IllegalArgumentException("Select a road first.");
-            String from = (String) roadModel.getValueAt(row, 0);
-            String to = (String) roadModel.getValueAt(row, 1);
-            AppContext.map.setRoadBlocked(from, to, !AppContext.map.isRoadBlocked(from, to));
-            refreshRoads();
-            testRoute();
-        });
-    }
-
-    private void testRoute() {
-        String area = (String) routeArea.getSelectedItem();
-        if (area == null) return;
-        DeliveryGraph.Route route = AppContext.delivery.routeTo(area);
-        if (route.isReachable()) {
-            routeText.setText(route + String.format("%n%n%.1f km, about %d minutes",
-                    route.getDistanceKm(), DeliveryService.estimateMinutes(route.getDistanceKm())));
-        } else {
-            routeText.setText("No open road leads to " + area + " right now.");
-        }
-    }
-
-    // =====================================================================
     //  REPORTS
     // =====================================================================
 
@@ -508,11 +421,11 @@ public class AdminDashboard extends JPanel {
             if (choice == 0 || choice == 1) {
                 List<Order> list = choice == 0 ? reports.salesByAmount() : reports.ordersByDate();
                 reportModel.setDataVector(new Object[0][0],
-                        new Object[] { "Order", "Placed", "Status", "Priority", "Area", "Rider", "Total" });
+                        new Object[] { "Order", "Placed", "Status", "Priority", "Rider", "Total" });
                 for (Order o : list) {
                     reportModel.addRow(new Object[] { o.getOrderId(), UI.time(o.getOrderDate()),
                             UI.status(o.getOrderStatus()), UI.priorityName(o.getPriority()),
-                            o.getDeliveryArea(), o.getRiderId() == null ? "-" : "#" + o.getRiderId(),
+                            o.getRiderId() == null ? "-" : "#" + o.getRiderId(),
                             UI.money(o.getTotalAmount()) });
                 }
             } else if (choice == 2) {

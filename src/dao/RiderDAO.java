@@ -2,7 +2,6 @@ package dao;
 
 import database.DBConnection;
 import model.Rider;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +25,7 @@ public class RiderDAO {
         return riders;
     }
 
-    /** Riders that are on duty and have no delivery. Used to fill the rider ring. */
+    // Riders that are on duty and have no delivery. Used to fill the rider ring. 
     public List<Rider> getFreeRiders() throws SQLException {
         List<Rider> riders = new ArrayList<>();
 
@@ -53,14 +52,12 @@ public class RiderDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, riderId);
-
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapRider(rs);
                 }
             }
         }
-
         return null;
     }
 
@@ -71,7 +68,6 @@ public class RiderDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, phone);
-
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapRider(rs);
@@ -138,7 +134,6 @@ public class RiderDAO {
 
             ps.setBoolean(1, availability);
             ps.setInt(2, riderId);
-
             return ps.executeUpdate() > 0;
         }
     }

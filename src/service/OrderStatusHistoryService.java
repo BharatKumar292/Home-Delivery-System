@@ -33,11 +33,7 @@ public class OrderStatusHistoryService {
             throw new IllegalArgumentException("User role is required.");
         }
 
-        orderDAO.updateStatusWithHistory(
-            orderId,
-            newStatus,
-            changedByRole
-        );
+        orderDAO.updateStatusWithHistory( orderId, newStatus,changedByRole);
     }
 
     // Get complete status history of one order.
@@ -52,7 +48,6 @@ public class OrderStatusHistoryService {
         if (orderDAO.getOrderById(orderId) == null) {
             throw new IllegalArgumentException("Order not found.");
         }
-
         return historyDAO.getHistoryByOrderId(orderId);
     }
 }

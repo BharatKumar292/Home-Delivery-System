@@ -8,8 +8,6 @@ import java.util.Set;
 
 public class Order {
 
-    public static final String DEFAULT_AREA = "Not set";
-
     // Priority levels (1-5). Priority 3 or more is treated as an express order.
     public static final int PRIORITY_NORMAL = 1;
     public static final int PRIORITY_HIGH = 3;
@@ -41,7 +39,6 @@ public class Order {
 
     private int priority;
     private String orderStatus;
-    private String deliveryArea = DEFAULT_AREA;
 
     private List<OrderItem> items;
 
@@ -96,23 +93,6 @@ public class Order {
         setOrderStatus(orderStatus);
     }
 
-    // Constructor for retrieving an existing order (with delivery area) from database
-    public Order(int orderId, int customerId, Integer riderId,
-                 LocalDateTime orderDate, String deliveryAddress,
-                 String deliveryArea,
-                 BigDecimal subtotal, BigDecimal deliveryFee,
-                 BigDecimal totalAmount, int priority,
-                 String orderStatus) {
-
-        this(orderId, customerId, riderId, orderDate, deliveryAddress,
-             subtotal, deliveryFee, totalAmount, priority, orderStatus);
-        setDeliveryArea(deliveryArea);
-    }
-
-    /**
-     * Allowed status changes. A DELIVERED / REJECTED / CANCELLED /
-     * DELIVERY_FAILED order is finished and can never change again.
-     */
     public static boolean isValidTransition(String from, String to) {
         if (from == null || to == null) return false;
         switch (from) {
@@ -222,23 +202,13 @@ public class Order {
         return new ArrayList<>(items);
     }
 
-    public String getDeliveryArea() {
-        return deliveryArea;
-    }
-
-    public void setDeliveryArea(String deliveryArea) {
-        this.deliveryArea = (deliveryArea == null || deliveryArea.isBlank())
-                ? DEFAULT_AREA : deliveryArea.trim();
-    }
-
     public void setRiderId(Integer riderId) {
         this.riderId = riderId;
     }
 
     public void setOrderStatus(String orderStatus) {
 
-        if (orderStatus == null ||
-            !VALID_STATUSES.contains(orderStatus)) {
+        if (orderStatus == null || !VALID_STATUSES.contains(orderStatus)) {
             throw new IllegalArgumentException(
                 "Invalid order status: " + orderStatus
             );

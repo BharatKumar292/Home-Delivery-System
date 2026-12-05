@@ -1,9 +1,7 @@
-
 package dao;
 
 import database.DBConnection;
 import model.OrderItem;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,14 +13,12 @@ public class OrderItemDAO {
             throws SQLException {
 
         List<OrderItem> items = new ArrayList<>();
-
         String sql = "SELECT * FROM order_items WHERE order_id = ?";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, orderId);
-
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     items.add(mapOrderItem(rs));
@@ -44,7 +40,6 @@ public class OrderItemDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, orderItemId);
-
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapOrderItem(rs);

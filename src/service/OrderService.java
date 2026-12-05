@@ -1,4 +1,3 @@
-
 package service;
 
 import dao.CustomerDAO;
@@ -21,10 +20,12 @@ public class OrderService {
     private final FoodItemDAO foodItemDAO;
     private final OrderDAO orderDAO;
 
-    /** Delivery fee grows with the priority: normal 50, high 75, express 100. */
+    // Delivery fee grows with the priority: normal 50, high 75, express 100. 
     public static BigDecimal feeFor(int priority) {
-        if (priority >= Order.PRIORITY_EXPRESS) return new BigDecimal("100.00");
-        if (priority >= Order.PRIORITY_HIGH) return new BigDecimal("75.00");
+        if (priority >= Order.PRIORITY_EXPRESS) 
+            return new BigDecimal("100.00");
+        if (priority >= Order.PRIORITY_HIGH) 
+            return new BigDecimal("75.00");
         return new BigDecimal("50.00");
     }
 
@@ -38,7 +39,6 @@ public class OrderService {
     public int placeOrder(
             int customerId,
             String deliveryAddress,
-            String deliveryArea,
             Map<Integer, Integer> cart,
             int priority) throws SQLException {
 
@@ -88,7 +88,6 @@ public class OrderService {
             feeFor(priority),
             priority
         );
-        order.setDeliveryArea(deliveryArea);
 
         // Read actual food details from database
         for (Map.Entry<Integer, Integer> entry : cart.entrySet()) {
@@ -134,33 +133,27 @@ public class OrderService {
 
             order.addItem(item);
         }
-
         // DAO saves order, items and deducts stock transactionally
         return orderDAO.addOrder(order);
     }
 
     // Get order by ID
     public Order getOrderById(int orderId) throws SQLException {
-
         if (orderId <= 0) {
             throw new IllegalArgumentException(
                 "Invalid order ID."
             );
         }
-
         return orderDAO.getOrderById(orderId);
     }
 
     // Get customer's order history
-    public List<Order> getCustomerOrderHistory(int customerId)
-            throws SQLException {
-
+    public List<Order> getCustomerOrderHistory(int customerId) throws SQLException {
         if (customerId <= 0) {
             throw new IllegalArgumentException(
                 "Invalid customer ID."
             );
         }
-
         return orderDAO.getOrdersByCustomerId(customerId);
     }
 }

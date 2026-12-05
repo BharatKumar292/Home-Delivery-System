@@ -15,11 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * All database work for orders. Every change that touches more than one table
- * (order + items + stock + rider + history) runs inside ONE transaction, so the
- * database can never be left half updated.
- */
 public class OrderDAO {
 
     private static final Set<String> VALID_ROLES =
@@ -28,9 +23,7 @@ public class OrderDAO {
     private static final String UNFINISHED_STATUSES =
             "('PENDING','CONFIRMED','PREPARING','READY','ASSIGNED','OUT_FOR_DELIVERY')";
 
-    // =====================================================================
     //  CREATE
-    // =====================================================================
 
     // Save order, deduct stock, save items and first history row in one transaction
     public int addOrder(Order order) throws SQLException {
@@ -60,13 +53,12 @@ public class OrderDAO {
 
             try {
                 int orderId;
-
                 // 1. Insert order
                 try (PreparedStatement ps = con.prepareStatement(
                         orderSQL, Statement.RETURN_GENERATED_KEYS)) {
 
                     ps.setInt(1, order.getCustomerId());
-                    ps.setString(2, joinAreaAndAddress(order));
+                    ps.setString(2, order.getDeliveryAddress());
                     ps.setBigDecimal(3, order.getSubtotal());
                     ps.setBigDecimal(4, order.getDeliveryFee());
                     ps.setBigDecimal(5, order.getTotalAmount());
@@ -121,7 +113,6 @@ public class OrderDAO {
                     ps.setString(2, order.getOrderStatus());
                     ps.executeUpdate();
                 }
-
                 con.commit();
                 return orderId;
 
@@ -132,10 +123,7 @@ public class OrderDAO {
         }
     }
 
-    // =====================================================================
     //  READ
-    // =====================================================================
-
     public Order getOrderById(int orderId) throws SQLException {
         List<Order> list = queryOrders("WHERE order_id = ?", orderId);
         return list.isEmpty() ? null : list.get(0);
@@ -163,16 +151,7 @@ public class OrderDAO {
             "WHERE order_status IN " + UNFINISHED_STATUSES + " ORDER BY order_date, order_id");
     }
 
-    // =====================================================================
     //  STATUS CHANGES
-    // =====================================================================
-
-    /**
-     * Changes the status of an order and writes the history row.
-     * Also does what the new status needs, in the same transaction:
-     *   CANCELLED / REJECTED          -> the food stock is given back
-     *   DELIVERED / DELIVERY_FAILED   -> the rider is freed
-     */
     public void updateStatusWithHistory(int orderId, String newStatus,
                                         String changedByRole) throws SQLException {
 
@@ -189,14 +168,12 @@ public class OrderDAO {
                 if (newStatus.equals("CANCELLED") || newStatus.equals("REJECTED")) {
                     restoreStock(con, orderId);
                 }
-
                 if (riderId != null && (newStatus.equals("DELIVERED")
                         || newStatus.equals("DELIVERY_FAILED"))) {
                     freeRider(con, riderId);
                 }
 
                 con.commit();
-
             } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
@@ -204,10 +181,6 @@ public class OrderDAO {
         }
     }
 
-    /**
-     * Gives the order to a rider: sets rider_id, status ASSIGNED, writes history
-     * and marks the rider busy. Everything happens in one transaction.
-     */
     public void assignRider(int orderId, int riderId, String changedByRole)
             throws SQLException {
 
@@ -255,7 +228,6 @@ public class OrderDAO {
                 }
 
                 con.commit();
-
             } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
@@ -263,12 +235,7 @@ public class OrderDAO {
         }
     }
 
-    // =====================================================================
     //  PRIVATE HELPERS
-    // =====================================================================
-
-    // Locks the order row, checks the status rule, updates it, writes history.
-    // Returns the rider id of the order (or null).
     private Integer changeStatus(Connection con, int orderId,
                                  String newStatus, String role) throws SQLException {
 
@@ -312,7 +279,6 @@ public class OrderDAO {
             ps.setString(4, role);
             ps.executeUpdate();
         }
-
         return riderId;
     }
 
@@ -332,7 +298,6 @@ public class OrderDAO {
         try (PreparedStatement ps = con.prepareStatement(
                 "UPDATE riders SET " +
                 // MySQL evaluates SET from left to right, so availability must
-                // come first: it has to see the OLD active_deliveries value.
                 "availability = (active_deliveries - 1 <= 0), " +
                 "active_deliveries = GREATEST(active_deliveries - 1, 0) " +
                 "WHERE rider_id = ?")) {
@@ -362,7 +327,6 @@ public class OrderDAO {
             throws SQLException {
 
         List<Order> orders = new ArrayList<>();
-
         try (Connection con = DBConnection.getConnection()) {
 
             try (PreparedStatement ps = con.prepareStatement(
@@ -403,38 +367,17 @@ public class OrderDAO {
         return orders;
     }
 
-    // The orders table has no area column (the schema is kept as designed), so the
-    // delivery area is stored in front of the address as "[Area] address".
-    private static String joinAreaAndAddress(Order order) {
-        String stored = "[" + order.getDeliveryArea() + "] " + order.getDeliveryAddress();
-        if (stored.length() > 255) {
-            throw new IllegalArgumentException("Address is too long (maximum about 200 characters).");
-        }
-        return stored;
-    }
-
     // Convert database row into Order object
     private Order mapOrder(ResultSet rs) throws SQLException {
 
         Timestamp timestamp = rs.getTimestamp("order_date");
-
-        String address = rs.getString("delivery_address");
-        String area = Order.DEFAULT_AREA;
-        java.util.regex.Matcher m =
-            java.util.regex.Pattern.compile("^\\[(.+?)\\] (.*)$", java.util.regex.Pattern.DOTALL)
-                .matcher(address);
-        if (m.matches()) {
-            area = m.group(1);
-            address = m.group(2);
-        }
 
         return new Order(
             rs.getInt("order_id"),
             rs.getInt("customer_id"),
             (Integer) rs.getObject("rider_id"),
             timestamp != null ? timestamp.toLocalDateTime() : null,
-            address,
-            area,
+            rs.getString("delivery_address"),
             rs.getBigDecimal("subtotal"),
             rs.getBigDecimal("delivery_fee"),
             rs.getBigDecimal("total_amount"),

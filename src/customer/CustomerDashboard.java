@@ -1,6 +1,5 @@
 package customer;
 
-import dsa.DeliveryGraph;
 import model.Category;
 import model.Customer;
 import model.FoodItem;
@@ -8,8 +7,6 @@ import model.Order;
 import model.OrderStatusHistory;
 import service.AppContext;
 import service.Cart;
-import service.CityMap;
-import service.DeliveryService;
 import service.OrderService;
 import ui.FoodImages;
 import ui.UI;
@@ -21,14 +18,9 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Customer window: log in / register, browse the menu (Binary Search Tree),
- * build a cart (linked list + undo stack), place a normal / express order,
- * track an order (hash table) and cancel it.
- */
 public class CustomerDashboard extends JPanel {
 
-    /** Item for combo boxes: shows a label but remembers an id / value. */
+    // Item for combo boxes: shows a label but remembers an id / value. 
     private static class Choice {
         final int id;
         final String label;
@@ -63,7 +55,6 @@ public class CustomerDashboard extends JPanel {
 
     private final DefaultTableModel cartModel = UI.model("Item", "Qty", "Price", "Total");
     private final JTable cartTable = UI.table(cartModel);
-    private final JComboBox<String> areaBox = new JComboBox<>();
     private final JTextField addressField = new JTextField(22);
     private final JComboBox<Choice> priorityBox = new JComboBox<>();
     private final JLabel totalsLabel = new JLabel(" ");
@@ -77,7 +68,7 @@ public class CustomerDashboard extends JPanel {
     private final JTable ordersTable = UI.table(ordersModel);
     private List<Order> myOrders = new ArrayList<>();
 
-    /** Opens the customer window. */
+    // Opens the customer window. 
     public static void showWindow() {
         UI.window("Home Delivery System - Customer", new CustomerDashboard(), 1100, 700);
     }
@@ -245,10 +236,6 @@ public class CustomerDashboard extends JPanel {
                 "Express - " + UI.money(OrderService.feeFor(Order.PRIORITY_EXPRESS))));
         priorityBox.addActionListener(e -> refreshCart());
 
-        areaBox.removeAllItems();
-        for (String place : AppContext.map.getLocations()) {
-            if (!place.equals(CityMap.HUB)) areaBox.addItem(place);
-        }
         addressField.setText(customer.getAddress());
 
         JPanel cartButtons = UI.flow(
@@ -257,7 +244,6 @@ public class CustomerDashboard extends JPanel {
                 UI.button("Clear", () -> { cart.clear(); refreshCart(); }));
 
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Delivery area:"));  form.add(areaBox);
         form.add(new JLabel("Address / house:")); form.add(addressField);
         form.add(new JLabel("Speed:"));          form.add(priorityBox);
 
@@ -356,10 +342,9 @@ public class CustomerDashboard extends JPanel {
             if (cart.isEmpty()) throw new IllegalArgumentException("Your cart is empty.");
 
             Choice speed = (Choice) priorityBox.getSelectedItem();
-            String area = (String) areaBox.getSelectedItem();
 
             int id = AppContext.delivery.placeOrder(customer.getCustomerId(),
-                    addressField.getText(), area, cart.toMap(), speed.id);
+                    addressField.getText(), cart.toMap(), speed.id);
 
             cart.clear();
             refreshCart();
@@ -441,15 +426,6 @@ public class CustomerDashboard extends JPanel {
     private void showOrder(Order order) {
         UI.run(this, () -> {
             StringBuilder sb = new StringBuilder(UI.orderDetails(order));
-
-            if (!order.isFinished() && AppContext.map.hasLocation(order.getDeliveryArea())) {
-                DeliveryGraph.Route route = AppContext.delivery.routeTo(order.getDeliveryArea());
-                if (route.isReachable()) {
-                    sb.append("\nRoute (shortest path):\n  ").append(route).append("\n");
-                    sb.append(String.format("  %.1f km, about %d minutes\n", route.getDistanceKm(),
-                            DeliveryService.estimateMinutes(route.getDistanceKm())));
-                }
-            }
 
             sb.append("\nStatus history:\n");
             for (OrderStatusHistory h : AppContext.history.getOrderHistory(order.getOrderId())) {

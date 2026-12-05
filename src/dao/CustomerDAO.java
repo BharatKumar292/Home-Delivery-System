@@ -1,4 +1,3 @@
-
 package dao;
 
 import database.DBConnection;
@@ -14,7 +13,6 @@ public class CustomerDAO {
     public List<Customer> getAllCustomers() throws SQLException {
 
         List<Customer> customers = new ArrayList<>();
-
         String sql = "SELECT * FROM customers";
 
         try (Connection con = DBConnection.getConnection();
@@ -48,11 +46,9 @@ public class CustomerDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, customerId);
-
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (rs.next()) {
-
                     return new Customer(
                         rs.getInt("customer_id"),
                         rs.getString("name"),
@@ -77,11 +73,9 @@ public class CustomerDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, phone);
-
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (rs.next()) {
-
                     return new Customer(
                         rs.getInt("customer_id"),
                         rs.getString("name"),
