@@ -330,7 +330,7 @@ The database part and the screens were tested by running the program by hand.
 
 ## 👥 Team
 
-| Name | Roll number | GitHub |
+| Name | GitHub |
 |---|---|
 | *Member 1* | [@BharatKumar292](https://github.com/) |
 | *Member 2* | [@Wadhoo-Ma](https://github.com/) |
