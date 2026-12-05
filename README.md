@@ -330,10 +330,10 @@ The database part and the screens were tested by running the program by hand.
 
 ## 👥 Team
 
-| Name | GitHub |
-|---|---|---|
+| Name | Roll number | GitHub |
+|---|---|
 | *Member 1* | [@BharatKumar292](https://github.com/) |
-| *Member 2* | [@Wadhoo-Mal](https://github.com/) |
+| *Member 2* | [@Wadhoo-Ma](https://github.com/) |
 
 **Course:** Data Structure and Algorithms · **Instructor:** Dr. Faheem Akhtar Rajputt
 **Department of Computer Science, Sukkur IBA University**
